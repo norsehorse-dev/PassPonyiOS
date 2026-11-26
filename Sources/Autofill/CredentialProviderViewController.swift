@@ -59,7 +59,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         for credentialRequest: ASCredentialRequest
     ) {
         if let passkeyRequest = credentialRequest as? ASPasskeyCredentialRequest {
-            guard UnlockGate.isFresh else { return cancel(.userInteractionRequired) }
+            guard UnlockGate.isOpen else { return cancel(.userInteractionRequired) }
             switch passkeyAssertion(for: passkeyRequest) {
             case .success(let credential):
                 extensionContext.completeAssertionRequest(using: credential)
@@ -69,7 +69,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             }
             return
         }
-        guard UnlockGate.isFresh else {
+        guard UnlockGate.isOpen else {
             log.info("no-UI fill: unlock window lapsed, escalating to UI")
             return cancel(.userInteractionRequired)
         }
@@ -217,7 +217,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             userName: userName,
             suggested: PasskeyVault.suggestedEntry(rpId: rpId),
             onSave: { [weak self] entryName in
-                if !UnlockGate.isFresh {
+                if !UnlockGate.isOpen {
                     guard await UnlockGate.authenticate(reason: L("Unlock PassPony to use your passkey")) else {
                         return L("PassPony needs to be unlocked to save the passkey.")
                     }

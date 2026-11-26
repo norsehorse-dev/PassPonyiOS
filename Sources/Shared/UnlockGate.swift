@@ -27,6 +27,17 @@ enum UnlockGate {
         return last > 0 && Date().timeIntervalSince1970 - last < gracePeriod
     }
 
+    /// 3.0: a device key cannot be used until this process has
+    /// authenticated the owner, whatever the grace window says.
+    static var deviceKeyNeedsUnlock: Bool {
+        StorePaths.currentFormat == .passage && EnclaveAgeIdentity.anyExists && !hasEvaluatedContext
+    }
+
+    /// True when the store can be used right now without asking: inside
+    /// the grace window and, with a device key, already authenticated in
+    /// this process. With no device key this is exactly `isFresh`.
+    static var isOpen: Bool { isFresh && !deviceKeyNeedsUnlock }
+
     static func markUnlocked() {
         defaults.set(Date().timeIntervalSince1970, forKey: lastUnlockKey)
     }
@@ -46,6 +57,52 @@ enum UnlockGate {
     /// The panic-lock action and background-expiry both land here.
     static func lock() {
         defaults.removeObject(forKey: lastUnlockKey)
+        dropSessionContext()
+    }
+
+    // MARK: - 3.0: the session's authentication context
+
+    private static let contextLock = NSLock()
+    private static var storedContext: LAContext?
+    private static var contextEvaluated = false
+
+    /// One `LAContext` for the unlocked session, handed to the Secure
+    /// Enclave with every device-key operation. When `authenticate` has
+    /// evaluated it, those operations go through without another prompt.
+    /// When it has not (a launch inside the grace window, the AutoFill
+    /// extension), the first operation prompts once and the rest of the
+    /// session reuses that. Locking throws it away.
+    static var sessionContext: LAContext {
+        contextLock.lock()
+        defer { contextLock.unlock() }
+        if let storedContext { return storedContext }
+        let fresh = LAContext()
+        storedContext = fresh
+        return fresh
+    }
+
+    /// True when this process has authenticated the owner since the last
+    /// lock, so a device key can be used without a prompt of its own.
+    static var hasEvaluatedContext: Bool {
+        contextLock.lock()
+        defer { contextLock.unlock() }
+        return storedContext != nil && contextEvaluated
+    }
+
+    private static func adopt(_ context: LAContext) {
+        contextLock.lock()
+        storedContext?.invalidate()
+        storedContext = context
+        contextEvaluated = true
+        contextLock.unlock()
+    }
+
+    private static func dropSessionContext() {
+        contextLock.lock()
+        storedContext?.invalidate()
+        storedContext = nil
+        contextEvaluated = false
+        contextLock.unlock()
     }
 
     /// Present the system auth sheet (Face ID / Touch ID / passcode).
@@ -66,7 +123,10 @@ enum UnlockGate {
                 .deviceOwnerAuthentication,
                 localizedReason: reason
             )
-            if ok { markUnlocked() }
+            if ok {
+                markUnlocked()
+                adopt(context)
+            }
             return ok
         } catch {
             return false

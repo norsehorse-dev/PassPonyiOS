@@ -14,9 +14,18 @@
 
 import AgePonyCore
 import Foundation
+import LocalAuthentication
 
 final class AgePonyEngine: CryptoBackend {
     private let engine: AgeEngine
+    /// 3.0: this device's Secure Enclave keys, tried before the software
+    /// identities. Only the engine built by `loadOrCreateEngine` has them.
+    private var enclave: [TagIdentity] = []
+
+    fileprivate func withEnclave(_ identities: [TagIdentity]) -> AgePonyEngine {
+        enclave = identities
+        return self
+    }
 
     convenience init(identitiesFile url: URL) throws {
         let text = try String(contentsOf: url, encoding: .utf8)
@@ -47,8 +56,33 @@ final class AgePonyEngine: CryptoBackend {
         try engine.encrypt(plaintext: plaintext, recipients: recipients)
     }
 
+    /// A device key is tried first. The software identities are used only
+    /// when the entry is not addressed to a device key at all. A denied
+    /// prompt or any other hardware failure ends the decrypt (fail closed,
+    /// from PassPonyiOS #3): it is reported as cancelled or unavailable,
+    /// never as "can't decrypt", so a re-encrypt stops instead of counting
+    /// the entry as one this device cannot read.
     func decrypt(ciphertext: Data) throws -> Data {
-        try engine.decrypt(ciphertext: ciphertext)
+        if !enclave.isEmpty {
+            do {
+                return try Age.decrypt(ciphertext: ciphertext, identities: enclave)
+            } catch AgeError.noMatchingIdentity {
+                // Not addressed to a device key: fall through.
+            } catch is AgeError {
+                // The entry itself is unreadable (truncated, bad header).
+                throw CryptoError.DecryptionFailed
+            } catch let error as LAError
+                where error.code == .userCancel || error.code == .appCancel || error.code == .systemCancel {
+                throw CryptoError.Cancelled
+            } catch {
+                // AgePonyCore wraps the Enclave's own error in a string.
+                if String(describing: error).lowercased().contains("cancel") {
+                    throw CryptoError.Cancelled
+                }
+                throw CryptoError.Unavailable(reason: L("This device's key couldn't be used. Unlock PassPony and try again."))
+            }
+        }
+        return try engine.decrypt(ciphertext: ciphertext)
     }
 }
 
@@ -75,7 +109,9 @@ enum AgeIdentityStore {
             try writeAtomically(newIdentityBlock(postQuantum: true))
             KeyBackupState.markChanged()
         }
-        return try AgePonyEngine(identitiesFile: url)
+        let engine = try AgePonyEngine(identitiesFile: url)
+        guard EnclaveAgeIdentity.anyExists else { return engine }
+        return engine.withEnclave(EnclaveAgeIdentity.identities(context: UnlockGate.sessionContext))
     }
 
     private static func newIdentityBlock(postQuantum: Bool) -> String {
@@ -87,6 +123,13 @@ enum AgeIdentityStore {
     /// identities themselves (not the `# public key:` comments, which an
     /// imported file may lack). Never secret key material.
     static func recipients(postQuantum: Bool) -> [String] {
+        softwareRecipients(postQuantum: postQuantum)
+            + (EnclaveAgeIdentity.recipient(postQuantum: postQuantum).map { [$0] } ?? [])
+    }
+
+    /// The same, without the device key: only the keys that a backup
+    /// carries and that would survive losing this phone.
+    static func softwareRecipients(postQuantum: Bool) -> [String] {
         guard let text = exportText() else { return [] }
         return postQuantum ? ageIdentitiesPqRecipients(text: text) : ageIdentitiesRecipients(text: text)
     }
@@ -95,12 +138,19 @@ enum AgeIdentityStore {
     struct PublicKey: Hashable {
         let key: String
         let postQuantum: Bool
+        /// True for this device's Secure Enclave key.
+        var deviceKey = false
     }
 
-    /// This device's public keys, classic first.
+    /// This device's public keys, classic first, device keys after the
+    /// software key of the same kind.
     static func publicKeys() -> [PublicKey] {
-        recipients(postQuantum: false).map { PublicKey(key: $0, postQuantum: false) }
-            + recipients(postQuantum: true).map { PublicKey(key: $0, postQuantum: true) }
+        [false, true].flatMap { pq in
+            softwareRecipients(postQuantum: pq).map { PublicKey(key: $0, postQuantum: pq) }
+                + (EnclaveAgeIdentity.recipient(postQuantum: pq).map {
+                    [PublicKey(key: $0, postQuantum: pq, deviceKey: true)]
+                } ?? [])
+        }
     }
 
     /// True when the identities file holds a post-quantum identity, by the
@@ -118,7 +168,7 @@ enum AgeIdentityStore {
     /// every key.
     @discardableResult
     static func ensureIdentity(postQuantum: Bool) -> Bool {
-        guard recipients(postQuantum: postQuantum).isEmpty else { return false }
+        guard softwareRecipients(postQuantum: postQuantum).isEmpty else { return false }
         let merged = identitiesMerge(
             existing: exportText() ?? "",
             imported: newIdentityBlock(postQuantum: postQuantum)

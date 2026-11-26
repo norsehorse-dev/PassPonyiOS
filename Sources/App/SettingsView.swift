@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var message: String?
     @State private var importingAge = false
     @State private var ageKeys: [AgeIdentityStore.PublicKey] = []
+    @State private var confirmingDeviceKey = false
     @State private var agePresent = false
 
     var body: some View {
@@ -120,6 +121,29 @@ struct SettingsView: View {
                         StoreKeysChoice()
                     }
                     .onChange(of: model.storeKeys) { _, _ in refreshKeys() }
+
+                    // 3.0: a key that lives in this iPhone's Secure Enclave.
+                    if model.canCreateDeviceKey {
+                        Section {
+                            Button {
+                                confirmingDeviceKey = true
+                            } label: {
+                                Label("Create device key…", systemImage: "lock.iphone")
+                            }
+                            .confirmationDialog(
+                                "Create a device key?",
+                                isPresented: $confirmingDeviceKey,
+                                titleVisibility: .visible
+                            ) {
+                                Button("Create device key") { createDeviceKey() }
+                                Button("Cancel", role: .cancel) {}
+                            } message: {
+                                Text("The key is made inside this iPhone's Secure Enclave and can't be copied or backed up. Using it needs Face ID, Touch ID or your passcode. Your other keys keep working.")
+                            }
+                        } footer: {
+                            Text("A device key protects your store on this iPhone. It is added next to your existing key, which you still need as the way back in if this iPhone is lost.")
+                        }
+                    }
                 }
 
                 Section {
@@ -340,6 +364,20 @@ struct SettingsView: View {
     /// the real build instead of a hardcoded value.
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    }
+
+    private func createDeviceKey() {
+        Task {
+            do {
+                try await model.createDeviceKey()
+                message = L("Device key created. Use Re-encrypt under Maintenance so your existing entries can be opened with it.")
+            } catch AppModel.DeviceKeyError.needsRecovery {
+                message = L("Back up your keys first. A device key can't be backed up, so PassPony needs another key that can open this store before it adds one.")
+            } catch {
+                message = error.ponyMessage
+            }
+            refreshKeys()
+        }
     }
 
     private func refreshKeys() {

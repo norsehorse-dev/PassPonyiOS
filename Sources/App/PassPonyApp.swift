@@ -83,12 +83,12 @@ struct RootView: View {
                 // Restart the grace window from now while unlocked; a
                 // locked app stays locked.
                 if !locked { UnlockGate.markLeftForeground() }
-                if !UnlockGate.isFresh { locked = true }
+                if !UnlockGate.isOpen { locked = true }
             case .active:
                 model.importInbox()
-                    if locked, !UnlockGate.isFresh {
+                    if locked, !UnlockGate.isOpen {
                     Task { await unlock() }
-                } else if UnlockGate.isFresh {
+                } else if UnlockGate.isOpen {
                     locked = false
                 }
             default:
@@ -98,11 +98,14 @@ struct RootView: View {
     }
 
     private func unlock() async {
-        if UnlockGate.isFresh {
+        if UnlockGate.isOpen {
             locked = false
             return
         }
         locked = !(await UnlockGate.authenticate())
+        // 3.0: with a device key the passkey index is only rebuilt once
+        // the owner has authenticated, so do it now.
+        if !locked, EnclaveAgeIdentity.anyExists { model.rebuildPasskeyIndex() }
     }
 }
 

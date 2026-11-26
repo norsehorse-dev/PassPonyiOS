@@ -441,6 +441,40 @@ final class AppModel: ObservableObject {
         refresh()
     }
 
+    // MARK: - 3.0: device key (Secure Enclave)
+
+    enum DeviceKeyError: Error {
+        /// Nothing outside this phone could read the store if it were lost.
+        case needsRecovery
+    }
+
+    /// True when Settings should offer to create a device key: a passage
+    /// store is open, this device has an Enclave, and it has no device key
+    /// of the store's kind yet.
+    var canCreateDeviceKey: Bool {
+        guard let keys = storeKeys, format == .passage, EnclaveAgeIdentity.isAvailable else { return false }
+        return !EnclaveAgeIdentity.exists(postQuantum: keys.postQuantum)
+    }
+
+    /// Make this device's Secure Enclave key for the open store's kind,
+    /// list it in `.age-recipients` and push. Refused until a key that
+    /// lives somewhere else can read the store: a backed-up software
+    /// identity, or another device's key already listed. A device key
+    /// cannot be backed up, so without that a lost phone is a lost store.
+    func createDeviceKey() async throws {
+        guard let store, format == .passage else { throw StoreError.NoStore }
+        let postQuantum = DeviceKeys.postQuantum(store: store)
+        let software = AgeIdentityStore.softwareRecipients(postQuantum: postQuantum)
+        let own = DeviceKeys.ownKeys()
+        let listed = ((try? store.rootRecipients()) ?? nil).map { recipientsIn(text: $0) } ?? []
+        let elsewhere = listed.contains { !own.contains($0) }
+        guard (KeyBackupState.backedUp && !software.isEmpty) || elsewhere else {
+            throw DeviceKeyError.needsRecovery
+        }
+        _ = try EnclaveAgeIdentity.create(postQuantum: postQuantum)
+        await joinRecipients()
+    }
+
     /// True for a pending key that can only be removed; see `DeviceKeys.outdated`.
     func isOutdatedDeviceKey(_ key: String) -> Bool {
         guard let store else { return false }
@@ -455,6 +489,11 @@ final class AppModel: ObservableObject {
     /// just became readable), and after a sync brings in changes.
     func rebuildPasskeyIndex() {
         let format = self.format
+        // 3.0: rebuilding decrypts every entry. With a device key that
+        // needs the owner, so wait for the unlock (which calls this again)
+        // and keep the index as it is meanwhile; never prompt from a
+        // background task or replace the index with partial results.
+        if UnlockGate.deviceKeyNeedsUnlock { return }
         Task.detached(priority: .utility) {
             let root = StorePaths.storeRoot(for: format).path
             guard let store = try? PassStore.open(root: root, format: format) else { return }

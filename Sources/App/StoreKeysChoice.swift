@@ -50,7 +50,11 @@ struct AgeKeyRows: View {
                 onCopied()
             } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.postQuantum ? L("Post-quantum") : L("Classic"))
+                    Text(
+                        item.deviceKey
+                            ? L("Device key") + " \u{00B7} " + (item.postQuantum ? L("Post-quantum") : L("Classic"))
+                            : (item.postQuantum ? L("Post-quantum") : L("Classic"))
+                    )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(verbatim: KeyDisplay.short(item.key))

@@ -21,6 +21,7 @@ extension Error {
         case let error as SshKeyError: return error.ponyMessage
         case let error as PasskeyError: return error.ponyMessage
         case let error as AgeIdentityStore.ImportError: return error.ponyMessage
+        case let error as EnclaveAgeIdentity.SetupError: return error.ponyMessage
         // Never raw error text in the UI. The diagnostics report is
         // where the details go.
         default: return L("Something went wrong. Try again, and if it keeps happening, copy the report in Settings, Diagnostics.")
@@ -32,6 +33,17 @@ extension Error {
 /// error types that can report it and by the store keys row in Settings.
 var mixedRecipientsMessage: String {
     L("This store uses post-quantum keys, but it also lists a key from a device on an older PassPony, so nothing can be saved to it. Sync, then remove that key, or update PassPony on the other device.")
+}
+
+extension EnclaveAgeIdentity.SetupError {
+    var ponyMessage: String {
+        switch self {
+        case .unavailable:
+            return L("This device can't make a device key.")
+        case .alreadyExists:
+            return L("This device already has a device key for this kind of store.")
+        }
+    }
 }
 
 extension CryptoError {
