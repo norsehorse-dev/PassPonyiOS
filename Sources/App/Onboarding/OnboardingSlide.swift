@@ -11,6 +11,7 @@ struct OnboardingSlide: Identifiable {
         case formatPicker
         case importStore
         case tryPass
+        case deviceKey
         case biometric
         case autofill
     }
@@ -28,6 +29,12 @@ enum OnboardingSlides {
     /// Computed (not stored) so the biometric slide can interpolate the
     /// current grace period into its body at render time.
     static var all: [OnboardingSlide] {
+        // 3.0: the device key slide only exists on a device that can make
+        // one (a Secure Enclave), so nobody is shown a choice they can't use.
+        allSlides.filter { $0.action != .deviceKey || EnclaveAgeIdentity.isAvailable }
+    }
+
+    private static var allSlides: [OnboardingSlide] {
         [
             // Language first, like PGPony: on a fresh install the detected
             // language is already applied, so this usually renders in the
@@ -69,6 +76,16 @@ enum OnboardingSlides {
                 title: "Add your first pass",
                 body: "A pass is one encrypted file: the password on the first line, anything else after it.\n\nTry it now. This saves a real entry to your store.",
                 action: .tryPass
+            ),
+
+            // After the first pass, so there is a store with something in
+            // it to protect, and before the lock slide it leads into.
+            OnboardingSlide(
+                icon: "lock.iphone",
+                iconTint: .accentColor,
+                title: "A key that stays on this iPhone",
+                body: "A device key is made inside this iPhone's Secure Enclave. It can't be copied or backed up, and using it needs Face ID, Touch ID or your passcode.\n\nIt is optional and only for passage stores. You can also add one later in Settings.",
+                action: .deviceKey
             ),
 
             OnboardingSlide(

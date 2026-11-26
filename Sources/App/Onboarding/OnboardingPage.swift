@@ -23,6 +23,8 @@ struct OnboardingPage: View {
     @State private var entryCountBeforeAdd = 0
     @State private var autofillEnabled = false
     @State private var status: String?
+    @State private var askingRecoveryKey = false
+    @State private var recoveryKey = ""
 
     var body: some View {
         // Center-or-scroll (the PGPony fix for tall language lists): the
@@ -100,6 +102,8 @@ struct OnboardingPage: View {
             importArea
         case .tryPass:
             tryArea
+        case .deviceKey:
+            deviceKeyArea
         case .autofill:
             autofillArea
         }
@@ -260,6 +264,70 @@ struct OnboardingPage: View {
             .buttonStyle(.borderedProminent)
         } else {
             existingIndicator
+        }
+    }
+
+    // MARK: - Device key (3.0)
+
+    /// Create this iPhone's Secure Enclave key during setup. A new store
+    /// has no backup and no second device yet, so this always goes through
+    /// the recovery key prompt unless one of those already exists (a clone,
+    /// a restored backup): a device key alone would mean a lost phone is a
+    /// lost store. Same rule and same model call as Settings.
+    @ViewBuilder
+    private var deviceKeyArea: some View {
+        if model.format != .passage {
+            Text("Device keys are for passage stores.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } else if model.canCreateDeviceKey {
+            Button {
+                createDeviceKey(recoveryKey: nil)
+            } label: {
+                Label("Create device key…", systemImage: "lock.iphone")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .alert("Add a recovery key", isPresented: $askingRecoveryKey) {
+                TextField("age1…", text: $recoveryKey)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Add and create device key") {
+                    let key = recoveryKey
+                    recoveryKey = ""
+                    createDeviceKey(recoveryKey: key)
+                }
+                Button("Cancel", role: .cancel) { recoveryKey = "" }
+            } message: {
+                Text("A device key can't be backed up, so another key has to be able to open this store first. Back up your keys on the Backup screen, or paste the public key of a key you keep somewhere else, such as on your computer.")
+            }
+        } else {
+            Label("This iPhone has a device key", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        }
+    }
+
+    private func createDeviceKey(recoveryKey: String?) {
+        Task {
+            do {
+                try await model.createDeviceKey(recoveryKey: recoveryKey)
+                // Whatever was saved earlier in the tour is not addressed
+                // to the new keys yet. Re-encrypt it now, quietly: during
+                // setup that is one entry, and without this the recovery
+                // key could not open it.
+                if !model.entries.isEmpty,
+                   let deviceKey = EnclaveAgeIdentity.recipient(postQuantum: model.storeKeys?.postQuantum ?? true) {
+                    _ = try? await model.approveDeviceKey(deviceKey)
+                }
+                status = L("Device key created.")
+                onAdvance()
+            } catch AppModel.DeviceKeyError.needsRecovery {
+                askingRecoveryKey = true
+            } catch let error as DeviceKeys.RecoveryKeyError {
+                status = error.ponyMessage
+            } catch {
+                status = error.ponyMessage
+            }
         }
     }
 
