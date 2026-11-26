@@ -21,6 +21,10 @@ keys, git sync. SwiftUI app over the shared Rust core (PassPonyCore).
   as a choice while the store is empty. A store is one kind or the other,
   and both kinds work with PassPony for Android and with age 1.3 or later
   on a desktop.
+- Move an existing classic passage store to post-quantum keys from
+  Settings (3.0). Every entry is saved again in one commit. Git history
+  is not rewritten, so older copies stay protected by the classic key
+  only.
 - Device keys (3.0): an optional key made inside the iPhone's Secure
   Enclave, classic or post-quantum to match the store. It cannot be
   copied or backed up, and each use needs Face ID, Touch ID or the
@@ -129,6 +133,21 @@ asks about it on every sync and offers only to remove it. Where two keys
 have to be compared by eye, a post-quantum key (1,959 characters) is shown
 with a fingerprint, the first 16 bytes of SHA-256 over the key as written,
 which is the same on Android and from `shasum -a 256`.
+
+Moving a classic store (3.0, `Sources/App/MovePostQuantumView.swift`)
+waits for two things on the device: a post-quantum key in the identities
+file, and a keys backup made after that key existed. A device key does
+not count, because it is in no backup. The move then writes
+`.age-recipients` with this device's post-quantum keys alone, saves every
+entry it can read again, and commits both together. Other devices list
+their own post-quantum key at their next sync and are approved like any
+new device. A classic recovery key is dropped with the other classic
+keys; add a post-quantum one afterwards. A folder with its own
+`.age-recipients` that lists a classic key stops the move. If a move is
+interrupted, or another device saves an entry before it updates, Settings
+offers to finish, which saves the entries again. What post-quantum keys
+do not cover: the git history from before the move, entry names, and a
+pass (OpenPGP) store.
 
 Device keys (3.0, `Sources/Shared/EnclaveAgeIdentity.swift`, starting
 point #3) are age's tagged recipients: `age1tag1...` (P-256) for a
