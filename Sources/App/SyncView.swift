@@ -74,21 +74,27 @@ struct SyncView: View {
             // 2.0 rc4: another device listed its key in .age-recipients.
             // Ask before re-encrypting anything to it, one key at a time.
             .alert(
-                "New device key",
+                model.pendingDeviceKeys.first.map(model.isOutdatedDeviceKey) == true
+                    ? L("A device needs an update")
+                    : L("New device key"),
                 isPresented: Binding(
                     get: { !busy && model.pendingDeviceKeys.first != nil },
                     set: { if !$0 && !busy { model.deferDeviceKeys() } }
                 ),
                 presenting: model.pendingDeviceKeys.first
             ) { key in
-                Button("Re-encrypt") {
-                    run {
-                        let report = try await model.approveDeviceKey(key)
-                        var text = L("Entries re-encrypted for the new key: \(report.rewritten.count).")
-                        if report.skipped > 0 {
-                            text += " " + L("Entries this device can't read, left for the device that saved them: \(Int(report.skipped)).")
+                // 3.0: a classic key in a post-quantum store can only be
+                // removed; there is nothing to re-encrypt to it.
+                if !model.isOutdatedDeviceKey(key) {
+                    Button("Re-encrypt") {
+                        run {
+                            let report = try await model.approveDeviceKey(key)
+                            var text = L("Entries re-encrypted for the new key: \(report.rewritten.count).")
+                            if report.skipped > 0 {
+                                text += " " + L("Entries this device can't read, left for the device that saved them: \(Int(report.skipped)).")
+                            }
+                            await MainActor.run { message = text }
                         }
-                        await MainActor.run { message = text }
                     }
                 }
                 Button("Remove key", role: .destructive) {
@@ -101,10 +107,21 @@ struct SyncView: View {
                 }
                 Button("Later", role: .cancel) { model.deferDeviceKeys() }
             } message: { key in
+                // A classic key is shown whole. A post-quantum key is 1959
+                // characters, so its short form and fingerprint are shown;
+                // the other device's Settings shows the same fingerprint.
+                let outdated = model.isOutdatedDeviceKey(key)
+                let shown = KeyDisplay.isLong(key)
+                    ? KeyDisplay.short(key) + "\n" + L("Fingerprint: \(KeyDisplay.fingerprint(key))")
+                    : key
                 Text(verbatim: [
-                    L("Another device added this key to your store, so it can read what you save from now on:"),
-                    key,
-                    L("Check it against the key in PassPony's Settings on your other device. If it's yours, re-encrypt so that device can read your existing entries too. If you don't recognize it, remove it."),
+                    outdated
+                        ? L("This key was added by a device running a PassPony older than 3.0:")
+                        : L("Another device added this key to your store, so it can read what you save from now on:"),
+                    shown,
+                    outdated
+                        ? L("This store uses post-quantum keys, which older versions can't use, and nothing can be saved here while this key is listed. Remove it, then update PassPony on that device and sync it again.")
+                        : L("Check it against the key in PassPony's Settings on your other device. If it's yours, re-encrypt so that device can read your existing entries too. If you don't recognize it, remove it."),
                 ].joined(separator: "\n\n"))
             }
         }

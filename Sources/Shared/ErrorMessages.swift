@@ -28,6 +28,12 @@ extension Error {
     }
 }
 
+/// 3.0: a classic key is listed in a post-quantum store. Shared by the two
+/// error types that can report it and by the store keys row in Settings.
+var mixedRecipientsMessage: String {
+    L("This store uses post-quantum keys, but it also lists a key from a device on an older PassPony, so nothing can be saved to it. Sync, then remove that key, or update PassPony on the other device.")
+}
+
 extension CryptoError {
     var ponyMessage: String {
         switch self {
@@ -43,6 +49,8 @@ extension CryptoError {
             // Swift-side throw sites localize the reason before throwing;
             // Rust-side reasons pass through in English.
             return reason
+        case .MixedRecipients:
+            return mixedRecipientsMessage
         }
     }
 }
@@ -111,6 +119,8 @@ extension StoreError {
             return L("Encryption error: \(reason)")
         case .Io(let reason):
             return L("File error: \(reason)")
+        case .MixedRecipients:
+            return mixedRecipientsMessage
         }
     }
 }

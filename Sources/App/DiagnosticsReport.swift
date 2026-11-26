@@ -26,8 +26,10 @@ struct DiagnosticsReport: Equatable {
     enum KeyInfo: Equatable {
         /// pass: how many OpenPGP key files are imported. Never which.
         case pass(keyFiles: Int)
-        /// passage: whether the age identities file exists. Never its content.
-        case passage(identitiesPresent: Bool)
+        /// passage: whether the age identities file exists, how many
+        /// identities of each kind it holds, and which kind the store uses
+        /// (nil when no store is open). Never the file's content.
+        case passage(identitiesPresent: Bool, classic: Int = 0, postQuantum: Int = 0, storePostQuantum: Bool? = nil)
     }
 
     var appVersion: String
@@ -73,8 +75,15 @@ struct DiagnosticsReport: Equatable {
         switch keys {
         case .pass(let count):
             lines.append("Keys: \(count) OpenPGP key files")
-        case .passage(let present):
-            lines.append("Keys: \(present ? "identities file present" : "no identities file")")
+        case .passage(let present, let classic, let postQuantum, let storePostQuantum):
+            lines.append(
+                present
+                    ? "Keys: identities file present (\(classic) classic, \(postQuantum) post-quantum)"
+                    : "Keys: no identities file"
+            )
+            if let storePostQuantum {
+                lines.append("Store keys: \(storePostQuantum ? "post-quantum" : "classic")")
+            }
         }
         lines.append("SSH key: \(sshKey ?? "none")")
         return lines.joined(separator: "\n")

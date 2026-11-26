@@ -145,7 +145,12 @@ struct BackupView: View {
                 model.markKeysBackedUp()
                 backedUp = true
                 step = .idle
-                message = L("Backup saved.")
+                // 3.0: a backup holding a post-quantum identity is format
+                // version 2, which older versions refuse. Say so here, so
+                // nobody finds out while restoring on an old install.
+                message = AgeIdentityStore.hasPostQuantum
+                    ? L("Backup saved. It holds a post-quantum key, so it opens in PassPony 3.0 or later, not in older versions.")
+                    : L("Backup saved.")
             case .failure:
                 message = L("Couldn't save the backup file.")
             }

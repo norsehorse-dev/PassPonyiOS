@@ -13,6 +13,18 @@ final class AppModel: ObservableObject {
     /// one has not been asked about. The Sync screen asks, one at a time.
     @Published var pendingDeviceKeys: [String] = []
 
+    /// 3.0: what kind of age keys the open passage store uses, and whether
+    /// that can still be changed. Nil for a pass store or no store.
+    @Published var storeKeys: StoreKeys?
+
+    struct StoreKeys: Equatable {
+        let postQuantum: Bool
+        /// A classic key sits in a post-quantum store; saving is blocked.
+        let blocked: Bool
+        /// Empty store listing only this device: the kind is still a choice.
+        let canChoose: Bool
+    }
+
     /// Lives here rather than in StoreListView so the Settings sheet's
     /// presentation state sits outside any re-keyed subtree and can never
     /// be dropped by a language-change rebuild.
@@ -63,6 +75,13 @@ final class AppModel: ObservableObject {
             }
             #endif
             self.git = try? GitSync.open(root: root.path)
+            // 3.0: see DeviceKeys.pinPostQuantum. Best effort; a store it
+            // could not pin still opens. Loading the engine first is what
+            // creates the identities file on a fresh install.
+            if format == .passage, let opened = self.store {
+                _ = engine
+                DeviceKeys.pinPostQuantum(store: opened, git: git)
+            }
             refresh()
             rebuildPasskeyIndex()
         } catch {
@@ -75,6 +94,13 @@ final class AppModel: ObservableObject {
         do {
             entries = try store.entries()
             syncStatus = try? git?.status()
+            storeKeys = format == .passage
+                ? StoreKeys(
+                    postQuantum: DeviceKeys.postQuantum(store: store),
+                    blocked: DeviceKeys.listedType(store) == .mixed,
+                    canChoose: entries.isEmpty && DeviceKeys.canChooseKind(store: store)
+                )
+                : nil
             AutofillIdentities.sync(entries: entries)
         } catch {
             lastError = error.ponyMessage
@@ -404,6 +430,21 @@ final class AppModel: ObservableObject {
     /// "Later": stop asking until the next sync.
     func deferDeviceKeys() {
         pendingDeviceKeys = []
+    }
+
+    /// 3.0: make the empty passage store post-quantum or classic. A no-op
+    /// once the store has entries or lists another device's key; changing
+    /// an existing store is a migration, which is its own flow.
+    func chooseStoreKeys(postQuantum: Bool) {
+        guard let store, format == .passage, storeKeys?.canChoose == true else { return }
+        DeviceKeys.chooseKind(store: store, git: git, postQuantum: postQuantum)
+        refresh()
+    }
+
+    /// True for a pending key that can only be removed; see `DeviceKeys.outdated`.
+    func isOutdatedDeviceKey(_ key: String) -> Bool {
+        guard let store else { return false }
+        return DeviceKeys.outdated(store: store, key: key)
     }
 
     // MARK: - 2.0 rc3: passkeys

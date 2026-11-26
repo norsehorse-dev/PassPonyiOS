@@ -1,33 +1,31 @@
-// Real passage-store crypto: AgePonyCore (pure-Swift age v1) behind the
-// generated CryptoBackend protocol.
+// Real passage-store crypto behind the generated CryptoBackend protocol.
+//
+// Since 3.0 entries are encrypted and decrypted by the Rust core's age
+// engine (the `age-pq` feature of pass-ffi), the same engine PassPony
+// Android runs, so both phones read classic (`age1...`) and post-quantum
+// (`age1pq1...`) stores with identical code. AgePonyCore (pure-Swift age
+// v1) is still what opens passphrase-protected identities files and
+// backups; it never sees a store entry.
 //
 // Identities live in an age identities file in the app-group container,
-// mirroring ~/.passage/identities: one AGE-SECRET-KEY-1... per line, blank
-// lines and # comments ignored. Passphrase-protected identity files and
-// plugin identities (age-plugin-yubikey) are later work — see the plan §7.
+// mirroring ~/.passage/identities: one AGE-SECRET-KEY-1... (classic) or
+// AGE-SECRET-KEY-PQ-1... (post-quantum) per line, blank lines and #
+// comments ignored. Plugin identities (age-plugin-yubikey) are later work.
 
 import AgePonyCore
 import Foundation
 
 final class AgePonyEngine: CryptoBackend {
-    private let identities: [X25519Identity]
-
-    init(identities: [X25519Identity]) {
-        self.identities = identities
-    }
+    private let engine: AgeEngine
 
     convenience init(identitiesFile url: URL) throws {
         let text = try String(contentsOf: url, encoding: .utf8)
         self.init(identitiesText: text)
     }
 
-    convenience init(identitiesText text: String) {
-        let ids = text
-            .split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
-            .compactMap { try? X25519Identity(ageIdentity: $0) }
-        self.init(identities: ids)
+    /// Lines that are not identities are skipped by the core, as age does.
+    init(identitiesText text: String) {
+        engine = AgeEngine.fromIdentitiesText(text: text)
     }
 
     /// True when these identities can decrypt what they encrypt to
@@ -39,33 +37,18 @@ final class AgePonyEngine: CryptoBackend {
         return pt == probe
     }
 
-    /// pass-core's resolution hands us "age1..." recipient strings, or an
-    /// empty list for the identities-fallback branch (no .age-recipients
-    /// anywhere up the tree) — in that case we encrypt to our own public
-    /// keys, exactly as `age -e -i identities` does.
+    /// pass-core's resolution hands us recipient strings, or an empty list
+    /// for the identities-fallback branch (no .age-recipients anywhere up
+    /// the tree). In that case the core encrypts to our own public keys,
+    /// exactly as `age -e -i identities` does: the classic ones when the
+    /// file has any, otherwise the post-quantum ones. A set mixing the two
+    /// kinds throws `CryptoError.MixedRecipients`.
     func encrypt(plaintext: Data, recipients: [String]) throws -> Data {
-        guard !identities.isEmpty || !recipients.isEmpty else {
-            throw CryptoError.NoUsableKey
-        }
-        do {
-            let targets: [AgeRecipient] = recipients.isEmpty
-                ? try identities.map { try X25519Recipient(publicKey: $0.publicKey) }
-                : try recipients.map { try X25519Recipient(ageRecipient: $0) }
-            return try Age.encrypt(plaintext: plaintext, to: targets)
-        } catch let error as CryptoError {
-            throw error
-        } catch {
-            throw CryptoError.EncryptionFailed
-        }
+        try engine.encrypt(plaintext: plaintext, recipients: recipients)
     }
 
     func decrypt(ciphertext: Data) throws -> Data {
-        guard !identities.isEmpty else { throw CryptoError.NoUsableKey }
-        do {
-            return try Age.decrypt(ciphertext: ciphertext, identities: identities)
-        } catch {
-            throw CryptoError.DecryptionFailed
-        }
+        try engine.decrypt(ciphertext: ciphertext)
     }
 }
 
@@ -83,22 +66,66 @@ enum AgeIdentityStore {
 
     /// Load the engine from the identities file; on first run, generate one
     /// identity and persist it (file protection on, 0600) so the store works
-    /// out of the box. Since 2.0 the user can back it up (Keys backup) and
-    /// import more (identities are appended, never replaced).
+    /// out of the box. Since 3.0 that first identity is post-quantum, which
+    /// makes a fresh install's store post-quantum; an install that already
+    /// has an identities file is left exactly as it was.
     static func loadOrCreateEngine() throws -> AgePonyEngine {
         let url = identitiesFile
         if !FileManager.default.fileExists(atPath: url.path) {
-            let identity = X25519Identity.generate()
-            let text = """
-            # created by PassPony
-            # public key: \(identity.ageRecipient)
-            \(identity.ageIdentityString)
-
-            """
-            try writeAtomically(text)
+            try writeAtomically(newIdentityBlock(postQuantum: true))
             KeyBackupState.markChanged()
         }
         return try AgePonyEngine(identitiesFile: url)
+    }
+
+    private static func newIdentityBlock(postQuantum: Bool) -> String {
+        let generated = postQuantum ? ageGeneratePqIdentity() : ageGenerateIdentity()
+        return "# created by PassPony\n# public key: \(generated.recipientString)\n\(generated.identityString)\n"
+    }
+
+    /// This device's public keys of one kind, worked out from the
+    /// identities themselves (not the `# public key:` comments, which an
+    /// imported file may lack). Never secret key material.
+    static func recipients(postQuantum: Bool) -> [String] {
+        guard let text = exportText() else { return [] }
+        return postQuantum ? ageIdentitiesPqRecipients(text: text) : ageIdentitiesRecipients(text: text)
+    }
+
+    /// One of this device's public keys, for display.
+    struct PublicKey: Hashable {
+        let key: String
+        let postQuantum: Bool
+    }
+
+    /// This device's public keys, classic first.
+    static func publicKeys() -> [PublicKey] {
+        recipients(postQuantum: false).map { PublicKey(key: $0, postQuantum: false) }
+            + recipients(postQuantum: true).map { PublicKey(key: $0, postQuantum: true) }
+    }
+
+    /// True when the identities file holds a post-quantum identity, by the
+    /// same prefix rule the core uses to pick the backup format version: a
+    /// backup of such a file is version 2 and needs PassPony 3.0 or later.
+    static var hasPostQuantum: Bool {
+        guard let text = exportText() else { return false }
+        return identitiesDescribe(text: text).contains { $0.postQuantum }
+    }
+
+    /// Make sure the identities file holds an identity of the given kind,
+    /// generating and appending one when it does not. Existing identities
+    /// are never touched. Returns true when one was generated; the backup
+    /// banner then comes back, because the last backup no longer covers
+    /// every key.
+    @discardableResult
+    static func ensureIdentity(postQuantum: Bool) -> Bool {
+        guard recipients(postQuantum: postQuantum).isEmpty else { return false }
+        let merged = identitiesMerge(
+            existing: exportText() ?? "",
+            imported: newIdentityBlock(postQuantum: postQuantum)
+        )
+        guard merged.added > 0, (try? writeAtomically(merged.text)) != nil else { return false }
+        KeyBackupState.markChanged()
+        return true
     }
 
     static var hasIdentities: Bool {

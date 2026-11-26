@@ -1,0 +1,55 @@
+// Reads the recipient stanza types from the header of a binary age file
+// without decrypting it (3.0). Used to tell what kind of keys a store with
+// no `.age-recipients` file was saved with: its entries say so in the
+// clear. Same rules as PassPony Android's AgeHeader.
+
+import Foundation
+
+enum AgeHeader {
+    private static let magic = "age-encryption.org/v1"
+    private static let maxHeader = 64 * 1024
+    private static let pqStanzas: Set<String> = ["mlkem768x25519", "mlkem768p256tag"]
+
+    /// The stanza types in file order; empty when this is not a binary age file.
+    static func stanzaTypes(_ data: Data) -> [String] {
+        guard let text = String(data: data.prefix(maxHeader), encoding: .isoLatin1),
+              text.hasPrefix(magic) else { return [] }
+        var types: [String] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("---") { break }
+            guard line.hasPrefix("-> ") else { continue }
+            if let type = line.dropFirst(3).split(separator: " ").first {
+                types.append(String(type))
+            }
+        }
+        return types
+    }
+
+    /// True when any stanza is a post-quantum one.
+    static func isPostQuantum(_ data: Data) -> Bool {
+        stanzaTypes(data).contains { pqStanzas.contains($0) }
+    }
+
+    /// What the first readable `.age` entry under `root` was encrypted
+    /// with: true for post-quantum, false for classic, nil when the store
+    /// has no entry to look at.
+    static func sniffStore(root: URL) -> Bool? {
+        guard let walker = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: [.isRegularFileKey]
+        ) else { return nil }
+        for case let url as URL in walker {
+            if url.lastPathComponent == ".git" {
+                walker.skipDescendants()
+                continue
+            }
+            guard url.pathExtension == "age",
+                  (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+                  let handle = try? FileHandle(forReadingFrom: url) else { continue }
+            let head = (try? handle.read(upToCount: maxHeader)) ?? Data()
+            try? handle.close()
+            guard !stanzaTypes(head).isEmpty else { return nil }
+            return isPostQuantum(head)
+        }
+        return nil
+    }
+}

@@ -19,7 +19,7 @@ struct SettingsView: View {
     @State private var gpgIDLines: [String] = []
     @State private var message: String?
     @State private var importingAge = false
-    @State private var ageHints: [String] = []
+    @State private var ageKeys: [AgeIdentityStore.PublicKey] = []
     @State private var agePresent = false
 
     var body: some View {
@@ -102,11 +102,7 @@ struct SettingsView: View {
                             : Text("No identities imported. A passage store needs the age identity it was encrypted to."))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        ForEach(ageHints, id: \.self) { hint in
-                            Text(verbatim: hint)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                        }
+                        AgeKeyRows(keys: ageKeys) { message = L("Public key copied.") }
                         Button {
                             importingAge = true
                         } label: {
@@ -119,6 +115,11 @@ struct SettingsView: View {
                     } header: {
                         Text("Age identities")
                     }
+                    // 3.0: the store's key kind; a choice while it is empty.
+                    Section {
+                        StoreKeysChoice()
+                    }
+                    .onChange(of: model.storeKeys) { _, _ in refreshKeys() }
                 }
 
                 Section {
@@ -361,7 +362,7 @@ struct SettingsView: View {
         }
         lockedKeys = PGPKeyStore.lockedKeyFiles
         agePresent = AgeIdentityStore.hasIdentities
-        ageHints = AgeIdentityStore.publicKeyHints()
+        ageKeys = AgeIdentityStore.publicKeys()
     }
 
     private func unlockKeys() {

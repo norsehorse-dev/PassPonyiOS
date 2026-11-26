@@ -26,7 +26,7 @@ rustup target add aarch64-apple-ios aarch64-apple-ios-sim
 # pgp-engine: the rpgp OpenPGP engine for pass stores (RSA, NIST curves,
 # GnuPG AEAD), iOS only since 2.1. The host build needs it too, because
 # the Swift bindings are generated from the host library.
-FEATURES="pgp-engine"
+FEATURES="pgp-engine,age-pq"
 
 cargo build --release -p pass-ffi --features "$FEATURES"
 cargo build --release -p pass-ffi --features "$FEATURES" --target aarch64-apple-ios

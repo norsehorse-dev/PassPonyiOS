@@ -23,7 +23,10 @@ struct DiagnosticsView: View {
         switch format {
         case .passage:
             keys = .passage(
-                identitiesPresent: FileManager.default.fileExists(atPath: AgeIdentityStore.identitiesFile.path)
+                identitiesPresent: FileManager.default.fileExists(atPath: AgeIdentityStore.identitiesFile.path),
+                classic: AgeIdentityStore.recipients(postQuantum: false).count,
+                postQuantum: AgeIdentityStore.recipients(postQuantum: true).count,
+                storePostQuantum: model.storeKeys?.postQuantum
             )
         case .pass:
             let files = (try? FileManager.default.contentsOfDirectory(
@@ -81,8 +84,13 @@ struct DiagnosticsView: View {
                 switch report.keys {
                 case .pass(let count):
                     LabeledContent("Keys", value: L("\(count) OpenPGP key files"))
-                case .passage(let present):
-                    LabeledContent("Keys", value: present ? L("identities file present") : L("no identities file"))
+                case .passage(let present, let classic, let postQuantum, _):
+                    LabeledContent(
+                        "Keys",
+                        value: present
+                            ? L("\(classic) classic, \(postQuantum) post-quantum")
+                            : L("no identities file")
+                    )
                 }
                 LabeledContent("SSH key", value: report.sshKey ?? L("none"))
             } footer: {

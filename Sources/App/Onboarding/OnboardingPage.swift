@@ -151,14 +151,22 @@ struct OnboardingPage: View {
     // MARK: - Format
 
     private var formatPicker: some View {
-        Picker("Store format", selection: $format) {
-            Text("passage (age)").tag(StoreFormat.passage)
-            Text("pass (OpenPGP)").tag(StoreFormat.pass)
-        }
-        .pickerStyle(.menu)
-        .onChange(of: format) { _, newValue in
-            StorePaths.currentFormat = newValue
-            model.openStore()
+        VStack(spacing: 12) {
+            Picker("Store format", selection: $format) {
+                Text("passage (age)").tag(StoreFormat.passage)
+                Text("pass (OpenPGP)").tag(StoreFormat.pass)
+            }
+            .pickerStyle(.menu)
+            .onChange(of: format) { _, newValue in
+                StorePaths.currentFormat = newValue
+                model.openStore()
+            }
+            // 3.0: a new passage store is post-quantum unless the person
+            // picks classic here. Once the store has entries this only
+            // says which kind it is.
+            if format == .passage {
+                StoreKeysChoice()
+            }
         }
     }
 
