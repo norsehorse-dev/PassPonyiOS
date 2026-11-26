@@ -909,10 +909,125 @@
       }
     },
     "A device key can't be backed up, so another key has to be able to open this store first. Back up your keys on the Backup screen, or paste the public key of a key you keep somewhere else, such as on your computer." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Geräteschlüssel lässt sich nicht sichern. Deshalb muss zuerst ein anderer Schlüssel diesen Speicher öffnen können. Sichere deine Schlüssel im Bereich „Backup“, oder füge den öffentlichen Schlüssel eines Schlüssels ein, den du woanders aufbewahrst, zum Beispiel auf deinem Computer."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave de dispositivo no se puede incluir en una copia de seguridad, así que antes tiene que haber otra clave capaz de abrir este almacén. Haz una copia de seguridad de tus claves en la pantalla Copia de seguridad, o pega la clave pública de una clave que guardes en otro lugar, por ejemplo en tu ordenador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une clé d'appareil ne peut pas être sauvegardée : une autre clé doit donc d'abord pouvoir ouvrir ce coffre. Sauvegardez vos clés depuis l'écran Sauvegarde, ou collez la clé publique d'une clé que vous conservez ailleurs, par exemple sur votre ordinateur."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave do dispositivo não pode entrar em um backup, então outra chave precisa conseguir abrir este cofre primeiro. Faça backup das suas chaves na tela Backup, ou cole a chave pública de uma chave que você guarda em outro lugar, como no seu computador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства нельзя включить в резервную копию, поэтому сначала это хранилище должен уметь открывать другой ключ. Сделайте резервную копию ключей на экране «Резервное копирование» или вставьте открытый ключ, закрытая часть которого хранится в другом месте, например на компьютере."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥无法备份，因此必须先有另一个密钥能够打开此密码库。请在“备份”界面备份你的密钥，或粘贴你保存在别处（例如电脑上）的密钥的公钥。"
+          }
+        }
+      }
+    },
+    "A device key is made inside this iPhone's Secure Enclave. It can't be copied or backed up, and using it needs Face ID, Touch ID or your passcode.\n\nIt is optional and only for passage stores. You can also add one later in Settings." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Geräteschlüssel wird in der Secure Enclave dieses iPhone erzeugt. Er lässt sich weder kopieren noch sichern, und für seine Verwendung brauchst du Face ID, Touch ID oder deinen Code.\n\nEr ist optional und nur für passage-Speicher gedacht. Du kannst ihn auch später in den Einstellungen hinzufügen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave de dispositivo se crea dentro del Secure Enclave de este iPhone. No se puede copiar ni incluir en copias de seguridad, y para usarla hace falta Face ID, Touch ID o tu código.\n\nEs opcional y solo para almacenes passage. También puedes añadirla más adelante en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une clé d'appareil est créée dans la Secure Enclave de cet iPhone. Elle ne peut être ni copiée ni sauvegardée, et son utilisation demande Face ID, Touch ID ou votre code.\n\nElle est facultative et réservée aux coffres passage. Vous pourrez aussi en ajouter une plus tard dans Réglages."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave do dispositivo é criada dentro do Secure Enclave deste iPhone. Ela não pode ser copiada nem entrar em backups, e usá-la exige Face ID, Touch ID ou seu código.\n\nEla é opcional e só para cofres passage. Você também pode adicionar uma depois em Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства создаётся внутри Secure Enclave этого iPhone. Его нельзя скопировать или включить в резервную копию, а для его использования нужен Face ID, Touch ID или код-пароль.\n\nОн необязателен и подходит только для хранилищ passage. Добавить его можно и позже в Настройках."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥在这台 iPhone 的安全隔区（Secure Enclave）内生成，无法复制或备份，使用它需要面容 ID、触控 ID 或密码。\n\n它是可选的，仅适用于 passage 密码库。你也可以稍后在“设置”中添加。"
+          }
+        }
+      }
     },
     "A device key protects your store on this iPhone. It is added next to your existing key, which you still need as the way back in if this iPhone is lost." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Geräteschlüssel schützt deinen Speicher auf diesem iPhone. Er kommt zu deinem vorhandenen Schlüssel hinzu. Den brauchst du weiterhin, um wieder an deinen Speicher zu kommen, falls dieses iPhone verloren geht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave de dispositivo protege tu almacén en este iPhone. Se añade junto a tu clave actual, que sigues necesitando para recuperar el acceso si pierdes este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une clé d'appareil protège votre coffre sur cet iPhone. Elle s'ajoute à votre clé existante, dont vous avez toujours besoin pour retrouver l'accès si cet iPhone est perdu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave do dispositivo protege seu cofre neste iPhone. Ela é adicionada ao lado da sua chave atual, que você ainda precisa para recuperar o acesso se este iPhone for perdido."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства защищает ваше хранилище на этом iPhone. Он добавляется к уже имеющемуся ключу, который по-прежнему нужен, чтобы вернуть доступ, если этот iPhone будет утерян."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥可在这台 iPhone 上保护你的密码库。它会添加在现有密钥旁边；如果这台 iPhone 丢失，你仍需要现有密钥来找回访问权限。"
+          }
+        }
+      }
     },
     "A device needs an update" : {
       "comment" : "Alert title when a device needs an update.",
@@ -952,6 +1067,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有设备需要更新"
+          }
+        }
+      }
+    },
+    "A key that stays on this iPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Schlüssel, der auf diesem iPhone bleibt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una clave que no sale de este iPhone"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une clé qui reste sur cet iPhone"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave que fica neste iPhone"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ, который остаётся на этом iPhone"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留在这台 iPhone 上的密钥"
           }
         }
       }
@@ -1286,7 +1442,44 @@
       }
     },
     "Add a recovery key" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellungsschlüssel hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir una clave de recuperación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une clé de récupération"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar uma chave de recuperação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить ключ восстановления"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加恢复密钥"
+          }
+        }
+      }
     },
     "Add an entry, or clone your store in Sync." : {
       "comment" : "Security-sensitive term — review carefully.",
@@ -1331,7 +1524,44 @@
       }
     },
     "Add and create device key" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen und Geräteschlüssel erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir y crear clave de dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter et créer la clé d'appareil"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar e criar chave do dispositivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавить и создать ключ устройства"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加并创建设备密钥"
+          }
+        }
+      }
     },
     "Add field" : {
       "extractionState" : "manual",
@@ -1799,7 +2029,7 @@
       }
     },
     "age1…" : {
-
+      "shouldTranslate" : false
     },
     "Algorithm" : {
       "extractionState" : "manual",
@@ -3780,7 +4010,44 @@
       }
     },
     "Create a device key?" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel erstellen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Crear una clave de dispositivo?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une clé d'appareil ?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar uma chave do dispositivo?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать ключ устройства?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建设备密钥？"
+          }
+        }
+      }
     },
     "Create backup…" : {
       "extractionState" : "manual",
@@ -3824,10 +4091,84 @@
       }
     },
     "Create device key" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear clave de dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer la clé d'appareil"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar chave do dispositivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать ключ устройства"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建设备密钥"
+          }
+        }
+      }
     },
     "Create device key…" : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel erstellen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear clave de dispositivo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une clé d'appareil…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar chave do dispositivo…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать ключ устройства…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建设备密钥…"
+          }
+        }
+      }
     },
     "Crypto core on GitHub" : {
       "extractionState" : "manual",
@@ -4243,11 +4584,169 @@
     },
     "Device key" : {
       "comment" : "A label for a public key that is generated by a device.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d'appareil"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave do dispositivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥"
+          }
+        }
+      }
+    },
+    "Device key created." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel erstellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de dispositivo creada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d'appareil créée."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave do dispositivo criada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства создан."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥已创建。"
+          }
+        }
+      }
     },
     "Device key created. Re-encrypt so your existing entries can be opened with it." : {
       "comment" : "Message displayed after a device key is created.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel erstellt. Verschlüssle neu, damit sich deine vorhandenen Einträge damit öffnen lassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de dispositivo creada. Vuelve a cifrar para que tus entradas existentes se puedan abrir con ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé d'appareil créée. Rechiffrez pour que vos entrées existantes puissent être ouvertes avec elle."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chave do dispositivo criada. Recriptografe para que suas entradas existentes possam ser abertas com ela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства создан. Перешифруйте хранилище, чтобы существующие записи можно было открывать этим ключом."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥已创建。请重新加密，以便用它打开你现有的条目。"
+          }
+        }
+      }
+    },
+    "Device keys are for passage stores." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geräteschlüssel gibt es nur für passage-Speicher."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las claves de dispositivo son para almacenes passage."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les clés d'appareil sont réservées aux coffres passage."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As chaves do dispositivo são para cofres passage."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключи устройства предназначены для хранилищ passage."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备密钥适用于 passage 密码库。"
+          }
+        }
+      }
     },
     "Diagnostics" : {
       "extractionState" : "manual",
@@ -15369,11 +15868,87 @@
     },
     "That isn't an age public key PassPony can use." : {
       "comment" : "Error message when a non-age public key is provided.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ist kein öffentlicher age-Schlüssel, den PassPony verwenden kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eso no es una clave pública age que PassPony pueda usar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce n'est pas une clé publique age que PassPony peut utiliser."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso não é uma chave pública age que o PassPony possa usar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это не открытый ключ age, который может использовать PassPony."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这不是 PassPony 可以使用的 age 公钥。"
+          }
+        }
+      }
     },
     "That key is the wrong kind for this store. A post-quantum store needs a post-quantum key, and a classic store a classic one." : {
       "comment" : "Error message when a key is provided that is not compatible with the store's encryption type.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Schlüssel hat die falsche Art für diesen Speicher. Ein Post-Quanten-Speicher braucht einen Post-Quanten-Schlüssel, ein klassischer Speicher einen klassischen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa clave no es del tipo adecuado para este almacén. Un almacén poscuántico necesita una clave poscuántica, y uno clásico, una clásica."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette clé n'est pas du bon type pour ce coffre. Un coffre post-quantique exige une clé post-quantique, et un coffre classique une clé classique."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essa chave é do tipo errado para este cofre. Um cofre pós-quântico precisa de uma chave pós-quântica, e um cofre clássico, de uma clássica."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот ключ не подходит по типу для этого хранилища. Постквантовому хранилищу нужен постквантовый ключ, а классическому нужен классический."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该密钥的类型与此密码库不符。后量子密码库需要后量子密钥，经典密码库需要经典密钥。"
+          }
+        }
+      }
     },
     "That QR code isn't a one-time code. %@" : {
       "extractionState" : "manual",
@@ -15909,7 +16484,44 @@
       }
     },
     "The key is made inside this iPhone's Secure Enclave and can't be copied or backed up. Using it needs Face ID, Touch ID or your passcode. Your other keys keep working." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel wird in der Secure Enclave dieses iPhone erzeugt und lässt sich weder kopieren noch sichern. Für seine Verwendung brauchst du Face ID, Touch ID oder deinen Code. Deine anderen Schlüssel funktionieren weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave se crea dentro del Secure Enclave de este iPhone y no se puede copiar ni incluir en copias de seguridad. Para usarla hace falta Face ID, Touch ID o tu código. Tus otras claves siguen funcionando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé est créée dans la Secure Enclave de cet iPhone et ne peut être ni copiée ni sauvegardée. Son utilisation demande Face ID, Touch ID ou votre code. Vos autres clés continuent de fonctionner."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave é criada dentro do Secure Enclave deste iPhone e não pode ser copiada nem entrar em backups. Usá-la exige Face ID, Touch ID ou seu código. Suas outras chaves continuam funcionando."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ создаётся внутри Secure Enclave этого iPhone, его нельзя скопировать или включить в резервную копию. Для его использования нужен Face ID, Touch ID или код-пароль. Остальные ваши ключи продолжают работать."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该密钥在这台 iPhone 的安全隔区（Secure Enclave）内生成，无法复制或备份。使用它需要面容 ID、触控 ID 或密码。你的其他密钥照常可用。"
+          }
+        }
+      }
     },
     "The passkey is added to this entry. If it doesn't exist yet, PassPony creates it." : {
       "comment" : "Help text under the field where the user picks which password-store entry the new passkey is saved in.",
@@ -16624,11 +17236,86 @@
       }
     },
     "This device already has a device key for this kind of store." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät hat für diese Art von Speicher bereits einen Geräteschlüssel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo ya tiene una clave de dispositivo para este tipo de almacén."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil a déjà une clé d'appareil pour ce type de coffre."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo já tem uma chave do dispositivo para este tipo de cofre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом устройстве уже есть ключ устройства для хранилищ этого типа."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备已有适用于这类密码库的设备密钥。"
+          }
+        }
+      }
     },
     "This device can't make a device key." : {
       "comment" : "Error message when a device can't make a device key.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät kann keinen Geräteschlüssel erstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo no puede crear una clave de dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil ne peut pas créer de clé d'appareil."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo não consegue criar uma chave do dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это устройство не может создать ключ устройства."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法创建设备密钥。"
+          }
+        }
+      }
     },
     "This device couldn't generate a recovery code. Try again." : {
       "extractionState" : "manual",
@@ -16714,7 +17401,45 @@
     },
     "This device's key couldn't be used. Unlock PassPony and try again." : {
       "comment" : "Error message when the user's device key can't be used.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel dieses Geräts konnte nicht verwendet werden. Entsperre PassPony und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo usar la clave de este dispositivo. Desbloquea PassPony e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé de cet appareil n'a pas pu être utilisée. Déverrouillez PassPony et réessayez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível usar a chave deste dispositivo. Desbloqueie o PassPony e tente de novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось использовать ключ этого устройства. Разблокируйте PassPony и попробуйте ещё раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用此设备的密钥。请解锁 PassPony 后重试。"
+          }
+        }
+      }
     },
     "This entry changed on this device and on another device." : {
       "extractionState" : "manual",
@@ -16839,8 +17564,86 @@
         }
       }
     },
+    "This iPhone has a device key" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses iPhone hat einen Geräteschlüssel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone tiene una clave de dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet iPhone a une clé d'appareil"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este iPhone tem uma chave do dispositivo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом iPhone есть ключ устройства"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 已有设备密钥"
+          }
+        }
+      }
+    },
     "This iPhone's device key isn't in the backup. It can't leave this iPhone. The backup holds your other keys, which are the way back into your store on a new phone." : {
-
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Geräteschlüssel dieses iPhone ist nicht im Backup enthalten. Er kann dieses iPhone nicht verlassen. Das Backup enthält deine anderen Schlüssel, mit denen du auf einem neuen Telefon wieder an deinen Speicher kommst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de dispositivo de este iPhone no está en la copia de seguridad. No puede salir de este iPhone. La copia contiene tus otras claves, que son la forma de volver a entrar en tu almacén desde un teléfono nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé d'appareil de cet iPhone ne figure pas dans la sauvegarde. Elle ne peut pas quitter cet iPhone. La sauvegarde contient vos autres clés, qui permettent de retrouver votre coffre sur un nouveau téléphone."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave do dispositivo deste iPhone não está no backup. Ela não pode sair deste iPhone. O backup guarda suas outras chaves, que são o caminho de volta ao seu cofre em um telefone novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ устройства этого iPhone не входит в резервную копию. Он не может покинуть этот iPhone. В резервной копии хранятся остальные ваши ключи, с помощью которых можно вернуть доступ к хранилищу на новом телефоне."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 iPhone 的设备密钥不在备份中，它无法离开这台 iPhone。备份保存的是你的其他密钥，在新手机上要靠它们重新进入密码库。"
+          }
+        }
+      }
     },
     "This is an older PEM key. Convert it to the OpenSSH format first with ssh-keygen -p -f and the file name." : {
       "extractionState" : "manual",

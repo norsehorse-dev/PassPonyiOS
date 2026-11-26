@@ -16,6 +16,16 @@ keys, git sync. SwiftUI app over the shared Rust core (PassPonyCore).
 - Import an existing age identity for passage stores, plaintext or
   passphrase-protected (the `age -p` format gopass's age backend writes).
   Imported identities are added to the ones already here.
+- Post-quantum passage stores (3.0): a new store uses age's hybrid
+  ML-KEM-768 + X25519 keys (`age1pq1...`) by default, with classic keys
+  as a choice while the store is empty. A store is one kind or the other,
+  and both kinds work with PassPony for Android and with age 1.3 or later
+  on a desktop.
+- Device keys (3.0): an optional key made inside the iPhone's Secure
+  Enclave, classic or post-quantum to match the store. It cannot be
+  copied or backed up, and each use needs Face ID, Touch ID or the
+  passcode. PassPony will not create one until another key can open the
+  store.
 - Keys backup: an encrypted `.passpony` backup of every key on the
   device, locked with a generated recovery code (a plain age file; see
   PassPonyCore's `docs/BACKUP.md`), a plain identities export, and
@@ -75,7 +85,11 @@ Xcode project.
 
 ## Crypto
 
-passage stores run on AgePonyCore (pure-Swift age v1). pass stores run on
+passage stores run on the Rust core's age engine (3.0, its `age-pq`
+feature), the same engine PassPony for Android uses, for both classic
+`age1...` and post-quantum `age1pq1...` keys. AgePonyCore (pure-Swift age
+v1) opens passphrase-protected identities files and backups, and does the
+Secure Enclave work for device keys. pass stores run on
 NorseHorsePGPCore (Cv25519 v4 and X25519/Ed25519 v6 keys in software).
 Since 2.1, anything NorseHorsePGPCore can't read (RSA and NIST-curve keys,
 GnuPG's AEAD/OCB packets, secret-subkeys-only exports) falls back to
@@ -105,6 +119,34 @@ listed device. When another device's key shows up, PassPony asks before
 re-encrypting the existing entries to it, or removing it
 (`Sources/App/DeviceKeys.swift`). Secret keys never leave a device. pass stores'
 `.gpg-id` is left alone.
+
+A store's keys are post-quantum or classic, never both, because age will
+not encrypt one file to both kinds (3.0). PassPony reads the kind from
+`.age-recipients`, or from the entries when there is no such file. A
+classic key that shows up in a post-quantum store came from a device on
+an older version: nothing can be saved while it is listed, so PassPony
+asks about it on every sync and offers only to remove it. Where two keys
+have to be compared by eye, a post-quantum key (1,959 characters) is shown
+with a fingerprint, the first 16 bytes of SHA-256 over the key as written,
+which is the same on Android and from `shasum -a 256`.
+
+Device keys (3.0, `Sources/Shared/EnclaveAgeIdentity.swift`, starting
+point #3) are age's tagged recipients: `age1tag1...` (P-256) for a
+classic store and `age1tagpq1...` (ML-KEM-768 with P-256) for a
+post-quantum one. The private half is a Secure Enclave key with
+`.userPresence`. On iOS 26 and later both halves of the post-quantum key
+are Enclave keys; below that the Enclave has no ML-KEM, so that half's
+seed is kept in the key file and only the P-256 half is hardware-bound.
+The unlock's authentication is handed to the Enclave, so one unlock
+covers the session; a launch inside the grace window still asks once,
+and QuickType autofill goes through its unlock sheet. A device key is
+tried before the software identities, and a cancelled or failed hardware
+operation ends the decrypt instead of falling back. The key files are
+excluded from device backups, and a key that will not load is reported
+as unavailable while the software identities keep working. Because a
+device key cannot be backed up, PassPony creates one only when a
+backed-up software identity, another device's key, or a pasted recovery
+key can already open the store.
 
 ## Not yet
 
