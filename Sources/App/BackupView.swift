@@ -47,6 +47,10 @@ struct BackupView: View {
                     .foregroundStyle(backedUp ? Color.secondary : Color.red)
             } footer: {
                 Text("Sync copies your encrypted entries, not your keys. A new phone can clone your store but can't read it without a key backup.")
+                // 3.0: the Secure Enclave key is never in a backup.
+                if EnclaveAgeIdentity.anyExists {
+                    Text("This iPhone's device key isn't in the backup. It can't leave this iPhone. The backup holds your other keys, which are the way back into your store on a new phone.")
+                }
             }
 
             Section {

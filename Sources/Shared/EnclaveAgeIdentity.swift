@@ -33,7 +33,48 @@ enum EnclaveAgeIdentity {
         case alreadyExists
     }
 
-    static var isAvailable: Bool { SecureEnclaveKeyAgreement.isAvailable }
+    static var isAvailable: Bool {
+        #if DEBUG
+        if softwareStandIn { return true }
+        #endif
+        return SecureEnclaveKeyAgreement.isAvailable
+    }
+
+    #if DEBUG
+    /// DEBUG builds only, for the simulator, which has no Secure Enclave:
+    /// launched with `-softwareDeviceKey`, "Create device key" makes a
+    /// software key that behaves like a device key everywhere in the app
+    /// (same recipients, same stanzas, same screens) but never prompts and
+    /// protects nothing. It exists so the setup flow can be exercised
+    /// without hardware. The marker below is compiled out of release
+    /// builds, where such a file simply fails to load.
+    static var softwareStandIn: Bool {
+        ProcessInfo.processInfo.arguments.contains("-softwareDeviceKey")
+    }
+
+    private static let standInMagic = Data("PPDEBUGSOFTKEY\0\0".utf8)
+
+    private static func standInIdentity(_ blob: Data, postQuantum: Bool) -> TagIdentity? {
+        guard blob.count == standInMagic.count + 32, blob.prefix(standInMagic.count) == standInMagic else {
+            return nil
+        }
+        let secret = Data(blob.suffix(32))
+        if postQuantum {
+            return try? TagIdentity.softwareHybrid(seed: secret)
+        }
+        return try? TagIdentity.softwareClassic(scalar: secret)
+    }
+
+    private static func makeStandIn(postQuantum: Bool) throws -> Data {
+        // A random 32 bytes is a valid P-256 scalar except with negligible
+        // probability; retry rather than assume.
+        for _ in 0..<8 {
+            let blob = standInMagic + Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })
+            if standInIdentity(blob, postQuantum: postQuantum) != nil { return blob }
+        }
+        throw SetupError.unavailable
+    }
+    #endif
 
     private static func keyFile(postQuantum: Bool) -> URL {
         StorePaths.container.appendingPathComponent(postQuantum ? "age-enclave-key-pq" : "age-enclave-key")
@@ -58,6 +99,13 @@ enum EnclaveAgeIdentity {
         guard isAvailable else { throw SetupError.unavailable }
         guard !exists(postQuantum: postQuantum) else { throw SetupError.alreadyExists }
         let file = keyFile(postQuantum: postQuantum)
+        #if DEBUG
+        if softwareStandIn {
+            try write(try makeStandIn(postQuantum: postQuantum), to: file, overwrite: false)
+            guard let recipient = recipient(postQuantum: postQuantum) else { throw SetupError.unavailable }
+            return recipient
+        }
+        #endif
         if postQuantum {
             let made = try SecureEnclaveTagPQ.generate(protection: .userPresence)
             try write(made.publicKey, to: pqPublicFile, overwrite: true)
@@ -94,6 +142,9 @@ enum EnclaveAgeIdentity {
     static func identity(postQuantum: Bool, context: LAContext?) -> TagIdentity? {
         guard exists(postQuantum: postQuantum),
               let blob = try? Data(contentsOf: keyFile(postQuantum: postQuantum)) else { return nil }
+        #if DEBUG
+        if let standIn = standInIdentity(blob, postQuantum: postQuantum) { return standIn }
+        #endif
         if postQuantum {
             guard let publicKey = try? Data(contentsOf: pqPublicFile) else { return nil }
             return try? SecureEnclaveTagPQ.identity(

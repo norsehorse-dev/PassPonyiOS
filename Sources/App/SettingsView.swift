@@ -21,6 +21,8 @@ struct SettingsView: View {
     @State private var importingAge = false
     @State private var ageKeys: [AgeIdentityStore.PublicKey] = []
     @State private var confirmingDeviceKey = false
+    @State private var askingRecoveryKey = false
+    @State private var recoveryKey = ""
     @State private var agePresent = false
 
     var body: some View {
@@ -139,6 +141,21 @@ struct SettingsView: View {
                                 Button("Cancel", role: .cancel) {}
                             } message: {
                                 Text("The key is made inside this iPhone's Secure Enclave and can't be copied or backed up. Using it needs Face ID, Touch ID or your passcode. Your other keys keep working.")
+                            }
+                            // Shown when nothing outside this iPhone could
+                            // open the store yet: back up, or paste a key.
+                            .alert("Add a recovery key", isPresented: $askingRecoveryKey) {
+                                TextField("age1…", text: $recoveryKey)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                Button("Add and create device key") {
+                                    let key = recoveryKey
+                                    recoveryKey = ""
+                                    createDeviceKey(recoveryKey: key)
+                                }
+                                Button("Cancel", role: .cancel) { recoveryKey = "" }
+                            } message: {
+                                Text("A device key can't be backed up, so another key has to be able to open this store first. Back up your keys on the Backup screen, or paste the public key of a key you keep somewhere else, such as on your computer.")
                             }
                         } footer: {
                             Text("A device key protects your store on this iPhone. It is added next to your existing key, which you still need as the way back in if this iPhone is lost.")
@@ -366,13 +383,20 @@ struct SettingsView: View {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
     }
 
-    private func createDeviceKey() {
+    private func createDeviceKey(recoveryKey: String? = nil) {
         Task {
             do {
-                try await model.createDeviceKey()
-                message = L("Device key created. Use Re-encrypt under Maintenance so your existing entries can be opened with it.")
+                try await model.createDeviceKey(recoveryKey: recoveryKey)
+                message = L("Device key created. Re-encrypt so your existing entries can be opened with it.")
+                // Existing entries are not addressed to the new key until
+                // they are re-encrypted, so offer that right away.
+                if !model.entries.isEmpty { reencrypting = true }
             } catch AppModel.DeviceKeyError.needsRecovery {
-                message = L("Back up your keys first. A device key can't be backed up, so PassPony needs another key that can open this store before it adds one.")
+                askingRecoveryKey = true
+            } catch let error as DeviceKeys.RecoveryKeyError {
+                // DeviceKeys is app-only, so the shared error table (also
+                // built into the AutoFill extension) does not know it.
+                message = error.ponyMessage
             } catch {
                 message = error.ponyMessage
             }

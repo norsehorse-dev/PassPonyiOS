@@ -459,10 +459,16 @@ final class AppModel: ObservableObject {
     /// Make this device's Secure Enclave key for the open store's kind,
     /// list it in `.age-recipients` and push. Refused until a key that
     /// lives somewhere else can read the store: a backed-up software
-    /// identity, or another device's key already listed. A device key
+    /// identity, another device's key already listed, or a recovery key
+    /// pasted with the request. A device key
     /// cannot be backed up, so without that a lost phone is a lost store.
-    func createDeviceKey() async throws {
+    func createDeviceKey(recoveryKey: String? = nil) async throws {
         guard let store, format == .passage else { throw StoreError.NoStore }
+        // A pasted recovery key is the third way to satisfy the rule
+        // below: once listed, it is a key that lives somewhere else.
+        if let recoveryKey {
+            try DeviceKeys.addRecoveryKey(recoveryKey, store: store, backend: engine, git: git)
+        }
         let postQuantum = DeviceKeys.postQuantum(store: store)
         let software = AgeIdentityStore.softwareRecipients(postQuantum: postQuantum)
         let own = DeviceKeys.ownKeys()

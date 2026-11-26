@@ -102,6 +102,43 @@ enum DeviceKeys {
         return true
     }
 
+    enum RecoveryKeyError: Error {
+        /// Not an age recipient this app can encrypt to.
+        case notARecipient
+        /// A classic key for a post-quantum store, or the reverse.
+        case wrongKind
+    }
+
+    /// 3.0: list a recovery key in the root `.age-recipients`: a public key
+    /// whose private half lives somewhere other than this phone (a desktop,
+    /// a paper key, a hardware token). It is what lets a store survive the
+    /// loss of an iPhone whose only key is in the Secure Enclave. Checked
+    /// by encrypting to it, so a typo is caught before it is written.
+    /// Marked as seen: the person just entered it, so the new-device
+    /// prompt never asks about it or offers to remove it.
+    static func addRecoveryKey(
+        _ key: String, store: PassStore, backend: CryptoBackend, git: GitSync?
+    ) throws {
+        let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty, !key.contains(where: \.isNewline),
+              (try? backend.encrypt(plaintext: Data("PassPony recovery key check".utf8), recipients: [key])) != nil
+        else { throw RecoveryKeyError.notARecipient }
+        guard recipientIsPostQuantum(recipient: key) == postQuantum(store: store) else {
+            throw RecoveryKeyError.wrongKind
+        }
+        let existing = ((try? store.rootRecipients()) ?? nil) ?? ""
+        // An empty file means the store was using this device's own keys.
+        // Keep them listed, or adding the recovery key would lock this
+        // device out of everything saved from now on.
+        let own = AgeIdentityStore.recipients(postQuantum: postQuantum(store: store))
+        let edit = recipientsAdd(existing: existing, keys: own + [key])
+        if edit.changed > 0 {
+            try store.setRootRecipients(text: edit.text)
+            try? git?.commitPaths(paths: [recipientsFile], message: commitMessageRecipientsAdd())
+        }
+        markSeen(own + [key], format: .passage)
+    }
+
     /// True when the store's kind can still be picked: it lists no key that
     /// is not this device's own. The caller also checks it has no entries.
     static func canChooseKind(store: PassStore) -> Bool {
@@ -193,5 +230,16 @@ enum DeviceKeys {
         guard edit.changed > 0 else { return }
         try store.setRootRecipients(text: edit.text)
         try? git?.commitPaths(paths: [recipientsFile], message: commitMessageRecipientsRemove())
+    }
+}
+
+extension DeviceKeys.RecoveryKeyError {
+    var ponyMessage: String {
+        switch self {
+        case .notARecipient:
+            return L("That isn't an age public key PassPony can use.")
+        case .wrongKind:
+            return L("That key is the wrong kind for this store. A post-quantum store needs a post-quantum key, and a classic store a classic one.")
+        }
     }
 }
