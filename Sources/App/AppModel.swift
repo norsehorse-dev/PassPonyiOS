@@ -441,6 +441,54 @@ final class AppModel: ObservableObject {
         refresh()
     }
 
+    // MARK: - 3.0: moving a classic store to post-quantum keys
+
+    /// True when the identities file holds a post-quantum key: one a keys
+    /// backup carries. A device key does not count here, since the point
+    /// is a key that survives losing this iPhone.
+    var hasPostQuantumKey: Bool {
+        !AgeIdentityStore.softwareRecipients(postQuantum: true).isEmpty
+    }
+
+    /// Give this device a post-quantum identity ahead of moving the store,
+    /// so the keys backup made before the move already holds it. The store
+    /// itself is not touched.
+    func createPostQuantumKey() {
+        AgeIdentityStore.ensureIdentity(postQuantum: true)
+    }
+
+    /// Folders that stop a move; see `DeviceKeys.classicFolders`.
+    func postQuantumBlockers() async -> [String] {
+        guard format == .passage else { return [] }
+        return await Task.detached { DeviceKeys.classicFolders() }.value
+    }
+
+    /// Entries not yet on post-quantum keys; see `AgeHeader.classicEntries`.
+    func classicEntryCount() async -> Int {
+        guard format == .passage else { return 0 }
+        return await Task.detached {
+            AgeHeader.classicEntries(root: StorePaths.storeRoot(for: .passage))
+        }.value
+    }
+
+    /// Move the open passage store to post-quantum keys, or finish a move;
+    /// see `DeviceKeys.moveToPostQuantum`. Pushes when it can; a failed
+    /// push leaves the commit for the next Push.
+    func moveToPostQuantum() async throws -> ReencryptReport {
+        guard let store, format == .passage else { throw StoreError.NoStore }
+        let git = self.git
+        let backend = engine
+        let (report, pending) = try await Task.detached(priority: .userInitiated) { () -> (ReencryptReport, [String]) in
+            let report = try DeviceKeys.moveToPostQuantum(store: store, backend: backend, git: git)
+            git?.setSsh(ssh: SshKeyStore.config())
+            _ = try? git?.push()
+            return (report, DeviceKeys.pending(format: .passage, store: store))
+        }.value
+        pendingDeviceKeys = pending
+        refresh()
+        return report
+    }
+
     // MARK: - 3.0: device key (Secure Enclave)
 
     enum DeviceKeyError: Error {

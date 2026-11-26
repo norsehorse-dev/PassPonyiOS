@@ -7,6 +7,9 @@ import SwiftUI
 
 struct StoreKeysChoice: View {
     @EnvironmentObject var model: AppModel
+    /// Settings offers the move to post-quantum keys; onboarding does not.
+    var showMove = false
+    @State private var classicLeft = 0
 
     var body: some View {
         if let keys = model.storeKeys {
@@ -24,10 +27,21 @@ struct StoreKeysChoice: View {
                     .foregroundStyle(.secondary)
             } else {
                 LabeledContent("Store keys", value: keys.postQuantum ? L("Post-quantum") : L("Classic"))
+                    .task(id: "\(keys.postQuantum) \(model.entries.count)") {
+                        classicLeft = showMove && keys.postQuantum ? await model.classicEntryCount() : 0
+                    }
                 if keys.blocked {
                     Text(verbatim: mixedRecipientsMessage)
                         .font(.footnote)
                         .foregroundStyle(.red)
+                }
+                if showMove {
+                    if !keys.postQuantum {
+                        NavigationLink("Move to post-quantum keys…") { MovePostQuantumView() }
+                    } else if classicLeft > 0 {
+                        // A move that did not reach every entry.
+                        NavigationLink("Finish moving to post-quantum keys…") { MovePostQuantumView() }
+                    }
                 }
             }
         }

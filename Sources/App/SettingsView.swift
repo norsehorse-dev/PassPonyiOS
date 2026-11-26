@@ -120,7 +120,7 @@ struct SettingsView: View {
                     }
                     // 3.0: the store's key kind; a choice while it is empty.
                     Section {
-                        StoreKeysChoice()
+                        StoreKeysChoice(showMove: true)
                     }
                     .onChange(of: model.storeKeys) { _, _ in refreshKeys() }
 

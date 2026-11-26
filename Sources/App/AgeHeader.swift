@@ -42,14 +42,40 @@ enum AgeHeader {
                 walker.skipDescendants()
                 continue
             }
-            guard url.pathExtension == "age",
-                  (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                  let handle = try? FileHandle(forReadingFrom: url) else { continue }
-            let head = (try? handle.read(upToCount: maxHeader)) ?? Data()
-            try? handle.close()
+            guard let head = head(of: url) else { continue }
             guard !stanzaTypes(head).isEmpty else { return nil }
             return isPostQuantum(head)
         }
         return nil
+    }
+
+    /// How many `.age` entries under `root` have no post-quantum stanza. In
+    /// a post-quantum store these are entries a move to post-quantum keys
+    /// has not reached: it was interrupted, this device could not read
+    /// them, or another device saved them before it updated. A file that
+    /// is not a binary age file is not counted.
+    static func classicEntries(root: URL) -> Int {
+        guard let walker = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: [.isRegularFileKey]
+        ) else { return 0 }
+        var count = 0
+        for case let url as URL in walker {
+            if url.lastPathComponent == ".git" {
+                walker.skipDescendants()
+                continue
+            }
+            guard let head = head(of: url) else { continue }
+            if !stanzaTypes(head).isEmpty, !isPostQuantum(head) { count += 1 }
+        }
+        return count
+    }
+
+    /// The start of a regular `.age` file; nil for anything else.
+    private static func head(of url: URL) -> Data? {
+        guard url.pathExtension == "age",
+              (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+              let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        return (try? handle.read(upToCount: maxHeader)) ?? Data()
     }
 }

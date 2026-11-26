@@ -199,6 +199,70 @@ enum DeviceKeys {
         return stale + all.filter { !known.contains($0) && !stale.contains($0) }
     }
 
+    /// Folders with their own `.age-recipients` that lists a classic key.
+    /// Entries under one are encrypted to that file, not the root one, so
+    /// moving the store would leave them classic. The move is refused
+    /// while any exist; the person edits or removes those files first.
+    static func classicFolders() -> [String] {
+        let root = StorePaths.storeRoot(for: .passage).standardizedFileURL
+        guard let walker = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: nil
+        ) else { return [] }
+        var folders: [String] = []
+        for case let url as URL in walker {
+            if url.lastPathComponent == ".git" {
+                walker.skipDescendants()
+                continue
+            }
+            guard url.lastPathComponent == recipientsFile else { continue }
+            let folder = url.deletingLastPathComponent().standardizedFileURL
+            guard folder.path != root.path,
+                  let text = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            let type = recipientsKeyType(text: text)
+            guard type == .classic || type == .mixed else { continue }
+            var relative = folder.path
+            if relative.hasPrefix(root.path) { relative = String(relative.dropFirst(root.path.count)) }
+            folders.append(relative.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+        }
+        return folders.sorted()
+    }
+
+    enum MoveError: Error {
+        /// This device has no post-quantum key to move the store to.
+        case noPostQuantumKey
+    }
+
+    /// 3.0: move a classic passage store to post-quantum keys. The root
+    /// `.age-recipients` becomes this device's post-quantum keys alone,
+    /// every entry this device can read is saved again to them, and both
+    /// go into one commit. Other devices are dropped from the file on
+    /// purpose: each lists its own post-quantum key at its next sync and
+    /// is asked about here like any new device.
+    ///
+    /// Safe to run again. A store whose file is already post-quantum keeps
+    /// its file, so a second run only saves the entries again; that is how
+    /// an interrupted move, or entries another device saved in between,
+    /// get finished. History is not rewritten.
+    ///
+    /// The caller makes sure `classicFolders()` is empty.
+    static func moveToPostQuantum(
+        store: PassStore, backend: CryptoBackend, git: GitSync?
+    ) throws -> ReencryptReport {
+        let own = AgeIdentityStore.recipients(postQuantum: true)
+        guard !own.isEmpty else { throw MoveError.noPostQuantumKey }
+        let type = listedType(store)
+        if type == .classic || type == .empty {
+            try store.setRootRecipients(text: recipientsAdd(existing: "", keys: own).text)
+        }
+        let report = try store.reencryptReadable(subpath: "", backend: backend)
+        try? git?.commitPaths(
+            paths: [recipientsFile] + report.rewritten.map { "\($0).age" },
+            message: commitMessageReencrypt(path: "")
+        )
+        markSeen(own, format: .passage)
+        return report
+    }
+
     /// The person recognized `key`: re-encrypt every entry this device can
     /// read to the current recipients, which include it, and commit.
     /// Entries this device cannot read are left for a device that can.
