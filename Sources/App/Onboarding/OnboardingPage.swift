@@ -16,6 +16,7 @@ struct OnboardingPage: View {
 
     @State private var format = StorePaths.currentFormat
     @State private var showCloneSheet = false
+    @State private var pickingFolder = false
     @State private var importingKeys = false
     @State private var importingAgeIdentities = false
     @State private var restoringBackup = false
@@ -189,6 +190,14 @@ struct OnboardingPage: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+                // 3.0: a store another app syncs into a folder.
+                Button {
+                    pickingFolder = true
+                } label: {
+                    Label("Open a folder…", systemImage: "folder")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             } else {
                 existingIndicator
             }
@@ -223,6 +232,10 @@ struct OnboardingPage: View {
             .backupRestorer(isPresented: $restoringBackup) { result in
                 status = result
             }
+        }
+        .storeFolderPicker(isPresented: $pickingFolder) { result in
+            format = model.format
+            if let result { status = result }
         }
     }
 

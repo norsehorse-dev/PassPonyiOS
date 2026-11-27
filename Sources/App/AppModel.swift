@@ -136,16 +136,71 @@ final class AppModel: ObservableObject {
 
     /// 3.0: open the folder the person picked as this format's store.
     /// Nothing is copied or moved.
+    /// A folder that already holds a store of the other format is opened
+    /// as what it is, so this can change the selected format.
     /// False when PassPony could not keep access to the folder.
     @discardableResult
-    func useFolder(_ url: URL) -> Bool {
+    func useFolder(_ url: URL, asFormat: StoreFormat? = nil) -> Bool {
+        let target = asFormat ?? format
         do {
-            try StorePaths.setFolder(url, for: format)
+            try StorePaths.setFolder(url, for: target)
         } catch {
             return false
         }
+        if target != format {
+            StorePaths.currentFormat = target
+            objectWillChange.send()
+        }
         openStore()
         return true
+    }
+
+    /// How many entries `format`'s store holds in PassPony's storage, when
+    /// that is where it lives now: what a move into a folder would carry.
+    /// Zero when that format is already a folder store.
+    func movableEntryCount(for format: StoreFormat) -> Int {
+        guard StorePaths.location(for: format) == .appStorage else { return 0 }
+        let root = StorePaths.appStorageRoot(for: format)
+        guard FileManager.default.fileExists(atPath: root.path),
+              let store = try? PassStore.open(root: root.path, format: format) else { return 0 }
+        return ((try? store.entries()) ?? []).count
+    }
+
+    /// 3.0: move `asFormat`'s store from PassPony's storage into the
+    /// folder. The files are copied and checked (`StoreMove.copy`); only
+    /// then does the store switch to the folder, and only after it opened
+    /// there is the copy in PassPony's storage removed, `.git` included: a
+    /// folder store has no git, so the history and the remote setting do
+    /// not come along.
+    func moveIntoFolder(_ url: URL, asFormat: StoreFormat) async -> StoreMove.Outcome {
+        let root = StorePaths.appStorageRoot(for: asFormat)
+        let outcome = await Task.detached(priority: .userInitiated) {
+            StoreMove.copy(from: root, to: url)
+        }.value
+        guard case .done = outcome else { return outcome }
+        guard useFolder(url, asFormat: asFormat) else {
+            return .failed(L("PassPony couldn't get access to that folder."))
+        }
+        if store != nil, storeLocation != .appStorage {
+            try? FileManager.default.removeItem(at: root)
+        }
+        return outcome
+    }
+
+    /// 3.0: copy the folder store into PassPony's storage and use that
+    /// from now on. The folder keeps its copy: deleting it here would
+    /// delete it on every device the folder syncs to.
+    func moveToAppStorage() async -> StoreMove.Outcome {
+        guard case .folder(let url) = storeLocation else {
+            return .failed(L("The store's folder is no longer available."))
+        }
+        let root = StorePaths.appStorageRoot(for: format)
+        let outcome = await Task.detached(priority: .userInitiated) { () -> StoreMove.Outcome in
+            try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            return StoreMove.copy(from: url, to: root)
+        }.value
+        if case .done = outcome { useAppStorage() }
+        return outcome
     }
 
     /// 3.0: back to PassPony's own storage for this format. The folder

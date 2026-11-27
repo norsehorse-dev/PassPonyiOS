@@ -47,6 +47,7 @@ struct SettingsView: View {
                     if let folder = model.folderName {
                         Text("This store is kept in the folder \(folder).")
                         Button("Use a different folder…") { pickingFolder = true }
+                        Button("Move to PassPony's storage") { moveOut() }
                         Button("Stop using this folder") {
                             model.useAppStorage()
                             refreshKeys()
@@ -67,13 +68,11 @@ struct SettingsView: View {
                 } footer: {
                     Text("A folder is for syncing the encrypted files with another app, such as Syncthing. Git sync works only with PassPony's own storage. Stopping leaves the folder and its files as they are.")
                 }
-                .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in
-                    if case .success(let url) = result {
-                        if !model.useFolder(url) {
-                            message = L("PassPony couldn't get access to that folder.")
-                        }
-                        refreshKeys()
-                    }
+                .storeFolderPicker(isPresented: $pickingFolder) { result in
+                    // A folder holding the other format switches to it.
+                    format = model.format
+                    if let result { message = result }
+                    refreshKeys()
                 }
 
                 if format == .pass {
@@ -441,6 +440,21 @@ struct SettingsView: View {
                 message = error.ponyMessage
             } catch {
                 message = error.ponyMessage
+            }
+            refreshKeys()
+        }
+    }
+
+    private func moveOut() {
+        Task {
+            switch await model.moveToAppStorage() {
+            case .done:
+                message = L("Your store is now in PassPony's storage. The folder still has its copy.")
+            case .clash(let names):
+                let list = names.prefix(5).joined(separator: ", ")
+                message = L("Nothing was moved. PassPony's storage already has files with these names: \(list)")
+            case .failed(let reason):
+                message = L("Nothing was moved: \(reason)")
             }
             refreshKeys()
         }
