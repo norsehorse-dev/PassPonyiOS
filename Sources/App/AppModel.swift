@@ -40,6 +40,17 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// 3.0: where the open format's store lives; set by `openStore`.
+    @Published var storeLocation: StoreLocation = .appStorage
+    /// 3.0: the store's folder cannot be reached. Nothing is open.
+    @Published var folderLost = false
+
+    /// The folder's name, for a folder store.
+    var folderName: String? {
+        if case .folder(let url) = storeLocation { return url.lastPathComponent }
+        return nil
+    }
+
     var format: StoreFormat { StorePaths.currentFormat }
     private(set) var store: PassStore?
     private(set) var git: GitSync?
@@ -55,17 +66,37 @@ final class AppModel: ObservableObject {
 
     func openStore() {
         do {
-            let root = StorePaths.storeRoot
-            try FileManager.default.createDirectory(
-                at: root, withIntermediateDirectories: true
-            )
+            let location = StorePaths.location(for: format)
+            storeLocation = location
+            let root: URL
+            switch location {
+            case .appStorage:
+                root = StorePaths.appStorageRoot(for: format)
+                try FileManager.default.createDirectory(
+                    at: root, withIntermediateDirectories: true
+                )
+            case .folder(let url):
+                var isDirectory: ObjCBool = false
+                guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
+                      isDirectory.boolValue else {
+                    closeLostFolder()
+                    return
+                }
+                root = url
+            case .lostFolder:
+                closeLostFolder()
+                return
+            }
+            folderLost = false
+            let inAppStorage = location == .appStorage
             let store = try PassStore.open(root: root.path, format: format)
             self.store = store
             #if DEBUG
             // Demo seeding is passage-only; pass stores start from imported
             // keys and a real .gpg-id. Held back until the tour is done so
             // the onboarding import/try slides see a genuinely empty store.
-            if format == .passage, try store.entries().isEmpty,
+            // Never into a folder: that one belongs to the person.
+            if inAppStorage, format == .passage, try store.entries().isEmpty,
                UserDefaults.standard.bool(forKey: "passpony.onboardingCompleted") {
                 try seedDemoStore(store)
                 if ProcessInfo.processInfo.arguments.contains("-seedDemoStore") {
@@ -74,7 +105,10 @@ final class AppModel: ObservableObject {
                 }
             }
             #endif
-            self.git = try? GitSync.open(root: root.path)
+            // A folder store has no git, even when the folder holds a
+            // .git from a desktop: it syncs through its folder.
+            self.git = nil
+            if inAppStorage { self.git = try? GitSync.open(root: root.path) }
             // 3.0: see DeviceKeys.pinPostQuantum. Best effort; a store it
             // could not pin still opens. Loading the engine first is what
             // creates the identities file on a fresh install.
@@ -87,6 +121,38 @@ final class AppModel: ObservableObject {
         } catch {
             lastError = error.ponyMessage
         }
+    }
+
+    /// The folder is gone or PassPony lost access to it: show nothing
+    /// rather than another store.
+    private func closeLostFolder() {
+        store = nil
+        git = nil
+        entries = []
+        syncStatus = nil
+        storeKeys = nil
+        folderLost = true
+    }
+
+    /// 3.0: open the folder the person picked as this format's store.
+    /// Nothing is copied or moved.
+    /// False when PassPony could not keep access to the folder.
+    @discardableResult
+    func useFolder(_ url: URL) -> Bool {
+        do {
+            try StorePaths.setFolder(url, for: format)
+        } catch {
+            return false
+        }
+        openStore()
+        return true
+    }
+
+    /// 3.0: back to PassPony's own storage for this format. The folder
+    /// and its files stay as they are.
+    func useAppStorage() {
+        StorePaths.clearFolder(for: format)
+        openStore()
     }
 
     func refresh() {

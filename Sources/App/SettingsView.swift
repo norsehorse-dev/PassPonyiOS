@@ -24,6 +24,7 @@ struct SettingsView: View {
     @State private var askingRecoveryKey = false
     @State private var recoveryKey = ""
     @State private var agePresent = false
+    @State private var pickingFolder = false
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,40 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Each format keeps its own store. Switching never touches the other store's data.")
+                }
+
+                // 3.0: where this format's store is kept.
+                Section {
+                    if let folder = model.folderName {
+                        Text("This store is kept in the folder \(folder).")
+                        Button("Use a different folder…") { pickingFolder = true }
+                        Button("Stop using this folder") {
+                            model.useAppStorage()
+                            refreshKeys()
+                        }
+                    } else if model.folderLost {
+                        Text("The store's folder is no longer available.")
+                        Button("Use a different folder…") { pickingFolder = true }
+                        Button("Stop using this folder") {
+                            model.useAppStorage()
+                            refreshKeys()
+                        }
+                    } else {
+                        Text("This store is kept in PassPony's own storage.")
+                        Button("Use a folder…") { pickingFolder = true }
+                    }
+                } header: {
+                    Text("Storage")
+                } footer: {
+                    Text("A folder is for syncing the encrypted files with another app, such as Syncthing. Git sync works only with PassPony's own storage. Stopping leaves the folder and its files as they are.")
+                }
+                .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in
+                    if case .success(let url) = result {
+                        if !model.useFolder(url) {
+                            message = L("PassPony couldn't get access to that folder.")
+                        }
+                        refreshKeys()
+                    }
                 }
 
                 if format == .pass {
@@ -315,6 +350,13 @@ struct SettingsView: View {
                 } footer: {
                     Text("Other apps from the same developer.")
                 }
+
+                #if DEBUG
+                // rc5 step 0; never in a release build. See FolderSpike.
+                Section {
+                    NavigationLink { FolderSpikeView() } label: { Text(verbatim: "Folder spike") }
+                }
+                #endif
 
                 if let message {
                     Section { Text(message).font(.footnote) }

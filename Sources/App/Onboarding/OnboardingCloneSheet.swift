@@ -61,7 +61,9 @@ struct OnboardingCloneSheet: View {
                 let tmp = StorePaths.container.appendingPathComponent("clone-tmp")
                 try? FileManager.default.removeItem(at: tmp)
                 _ = try GitSync.cloneWithSsh(url: target, dest: tmp.path, depth: nil, ssh: SshKeyStore.config())
-                let root = StorePaths.storeRoot
+                // A clone is a git store, so it lives in app storage.
+                StorePaths.clearFolder(for: StorePaths.currentFormat)
+                let root = StorePaths.appStorageRoot(for: StorePaths.currentFormat)
                 try? FileManager.default.removeItem(at: root)
                 try FileManager.default.moveItem(at: tmp, to: root)
                 await MainActor.run { model.openStore() }

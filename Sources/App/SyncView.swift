@@ -18,11 +18,23 @@ struct SyncView: View {
     var body: some View {
         NavigationStack {
             Form {
-                statusSection
-                if model.git == nil {
+                if let folder = model.folderName {
+                    // 3.0: a folder store has no git.
+                    Section {
+                        Text("This store syncs through its folder, \(folder). Whatever syncs that folder carries the entries; there is no git remote for it.")
+                            .font(.footnote)
+                    }
+                } else if model.folderLost {
+                    Section {
+                        Text("The store's folder is no longer available.")
+                            .font(.footnote)
+                    }
+                } else if model.git == nil {
+                    statusSection
                     publishSection
                     cloneSection
                 } else {
+                    statusSection
                     actionsSection
                     if model.syncStatus?.hasRemote == false {
                         publishSection
@@ -34,8 +46,10 @@ struct SyncView: View {
                     Section { Text(message).font(.footnote) }
                 }
                 // 2.0 rc2: SSH remotes use the app's key and pinned hosts.
-                Section("SSH") {
-                    NavigationLink("SSH key and trusted hosts") { SshKeyView() }
+                if model.storeLocation == .appStorage {
+                    Section("SSH") {
+                        NavigationLink("SSH key and trusted hosts") { SshKeyView() }
+                    }
                 }
             }
             .navigationTitle("Sync")
@@ -236,7 +250,7 @@ struct SyncView: View {
                     let tmp = StorePaths.container.appendingPathComponent("clone-tmp")
                     try? FileManager.default.removeItem(at: tmp)
                     _ = try GitSync.cloneWithSsh(url: cloneURL, dest: tmp.path, depth: nil, ssh: SshKeyStore.config())
-                    let root = StorePaths.storeRoot
+                    let root = StorePaths.appStorageRoot(for: StorePaths.currentFormat)
                     try? FileManager.default.removeItem(at: root)
                     try FileManager.default.moveItem(at: tmp, to: root)
                     await MainActor.run { model.openStore() }

@@ -68,7 +68,8 @@ enum PasskeyVault {
         var content = entryAddPasskey(content: existing, value: registration.value)
         defer { content.resetBytes(in: 0..<content.count) }
         try store.writeEntry(name: entryName, content: content, backend: backend)
-        if let git = try? GitSync.open(root: root) {
+        // A folder store has no git, even with a .git in the folder.
+        if StorePaths.location(for: format) == .appStorage, let git = try? GitSync.open(root: root) {
             try? git.commitPaths(
                 paths: ["\(entryName).\(fileExtension)"],
                 message: commitMessagePasskeyAdd(name: entryName)
