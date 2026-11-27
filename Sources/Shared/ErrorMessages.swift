@@ -133,6 +133,10 @@ extension StoreError {
             return L("File error: \(reason)")
         case .MixedRecipients:
             return mixedRecipientsMessage
+        case .EntryExists:
+            return L("An entry with this name already exists.")
+        case .FolderUnavailable:
+            return L("The store's folder is no longer available.")
         }
     }
 }

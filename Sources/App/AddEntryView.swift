@@ -20,6 +20,8 @@ struct AddEntryView: View {
     @State private var showingGenerator = false
     /// Why the last Save failed (no .gpg-id yet, no usable key, ...).
     @State private var saveError: String?
+    /// 3.0: the name is taken; ask before replacing that entry.
+    @State private var confirmReplace: Data?
 
     var body: some View {
         NavigationStack {
@@ -91,6 +93,25 @@ struct AddEntryView: View {
                         .disabled(name.isEmpty || (password.isEmpty && otpauth == nil))
                 }
             }
+            .alert(
+                "Replace the entry?",
+                isPresented: Binding(
+                    get: { confirmReplace != nil },
+                    set: { if !$0 { confirmReplace = nil } }
+                ),
+                presenting: confirmReplace
+            ) { content in
+                Button("Replace", role: .destructive) {
+                    if model.saveEntry(name: name, content: content, isNew: true) {
+                        dismiss()
+                    } else {
+                        saveError = model.lastError
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("An entry named \(name) already exists. Replacing it saves this one in its place.")
+            }
             .sheet(isPresented: $showingOtpSetup) {
                 TOTPSetupSheet { uri in
                     otpauth = uri
@@ -110,10 +131,11 @@ struct AddEntryView: View {
         if !username.isEmpty { content += "username: \(username)\n" }
         if !url.isEmpty { content += "url: \(url)\n" }
         if !otpOnly, let otpauth { content += otpauth + "\n" }
-        if model.saveEntry(name: name, content: Data(content.utf8), isNew: true) {
-            dismiss()
-        } else {
-            saveError = model.lastError
+        let data = Data(content.utf8)
+        switch model.addEntry(name: name, content: data) {
+        case .saved: dismiss()
+        case .exists: confirmReplace = data
+        case .failed: saveError = model.lastError
         }
     }
 }

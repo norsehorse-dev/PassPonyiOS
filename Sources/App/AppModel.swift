@@ -135,6 +135,31 @@ final class AppModel: ObservableObject {
         }
     }
 
+    enum AddResult { case saved, exists, failed }
+
+    /// 3.0: save a brand-new entry without ever replacing one. `.exists`
+    /// means an entry with that name is already there, including one that
+    /// arrived in the folder after the list was last loaded; the caller
+    /// asks before replacing it with `saveEntry`.
+    func addEntry(name: String, content: Data) -> AddResult {
+        guard let store else {
+            lastError = StoreError.NoStore.ponyMessage
+            return .failed
+        }
+        do {
+            try store.addEntry(name: name, content: content, backend: engine)
+            try? git?.commitPaths(paths: [fileName(name)], message: commitMessageAdd(name: name))
+            PasskeyIndex.updateEntry(name, content: content, format: format)
+            refresh()
+            return .saved
+        } catch StoreError.EntryExists {
+            return .exists
+        } catch {
+            lastError = error.ponyMessage
+            return .failed
+        }
+    }
+
     /// Import any logins Umbra handed off via the shared inbox: encrypt
     /// each into the store, commit, and clear it. Writing needs only the
     /// store's recipients (public keys), so this runs without an unlock.
@@ -176,6 +201,11 @@ final class AppModel: ObservableObject {
     /// entry; pass re-encrypts only when the resolved key set differs.
     func moveEntry(from: String, to: String) -> Bool {
         guard let store else { return false }
+        // 3.0: a move never lands on top of another entry.
+        if store.hasEntry(name: to) {
+            lastError = L("An entry named \(to) already exists.")
+            return false
+        }
         do {
             try store.moveEntry(from: from, to: to, backend: engine)
             let ext = format == .passage ? "age" : "gpg"
