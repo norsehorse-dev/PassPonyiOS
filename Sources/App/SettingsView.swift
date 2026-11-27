@@ -350,13 +350,6 @@ struct SettingsView: View {
                     Text("Other apps from the same developer.")
                 }
 
-                #if DEBUG
-                // rc5 step 0; never in a release build. See FolderSpike.
-                Section {
-                    NavigationLink { FolderSpikeView() } label: { Text(verbatim: "Folder spike") }
-                }
-                #endif
-
                 if let message {
                     Section { Text(message).font(.footnote) }
                 }

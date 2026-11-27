@@ -167,6 +167,56 @@ device key cannot be backed up, PassPony creates one only when a
 backed-up software identity, another device's key, or a pasted recovery
 key can already open the store.
 
+## Syncing with a folder
+
+Settings, Storage, "Use a folder…" points the store at a folder you pick
+in the system's file picker: one a sync app such as Möbius Sync or
+Synctrain keeps in step with your other devices, a folder in iCloud
+Drive, or one on the iPhone. PassPony keeps a bookmark to that one folder
+and reads and writes the files in place; it keeps no copy. The AutoFill
+extension uses the same bookmark, so it fills from the folder too. An
+existing store in PassPony's own storage can be moved in (every file is
+copied and read back before the original is removed) and a folder store
+can be moved back out.
+
+With Syncthing: share one folder between your devices, and point PassPony
+at it on each phone. A desktop uses the same folder as its
+`PASSWORD_STORE_DIR` or `PASSAGE_DIR`. Each phone lists its own key in
+`.age-recipients` when it opens the store, and you approve a new device's
+key on a device that can already read the entries, the same way as with
+git sync.
+
+- **No git.** A folder store never commits, pulls or pushes, and the Sync
+  screen says so. A sync tool carrying a `.git` directory between devices
+  is how repositories get corrupted. A folder that already contains `.git`
+  still opens; PassPony ignores it. Moving a store into a folder leaves
+  its git history behind.
+- **Changes show up when you come back to the app,** or from "Reload from
+  folder" in the list's menu. Nothing watches the folder.
+- **The sync app has to run to sync.** iOS lets PassPony and AutoFill read
+  the folder whether or not the sync app is running, but the files are
+  only as new as that app's last sync. Open it now and then.
+- **iCloud Drive.** An entry iCloud has not downloaded yet is fetched when
+  it is first read, which takes a moment and needs a connection.
+- **Conflict copies.** When two devices change an entry before they have
+  synced, Syncthing keeps both. PassPony labels the copy
+  (`name.sync-conflict-<date>-<time>-<device>`) and offers to keep it as
+  the entry or delete it.
+- **Temp files.** A save writes `.passpony-tmp-…` next to the entry and
+  renames it over the entry when complete. It exists for a moment; add
+  `.passpony-tmp-*` to `.stignore` if you would rather it never syncs.
+- **A folder that goes away** (deleted, moved, access taken away) gets its
+  own screen with "Pick the folder again". PassPony never shows another
+  store in its place.
+
+Anything that can write to the folder can add, change or delete entries,
+and can add a key to `.age-recipients`. PassPony asks before re-encrypting
+anything to a key it has not been asked about, which is what stops a key
+slipped into the file from being handed your entries.
+
+Adding an entry under a name that is already taken asks before replacing
+it, in every kind of store.
+
 ## Not yet
 
 - Smartcard decrypt (NFC and USB-C YubiKey). Scaffolding exists behind
