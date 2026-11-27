@@ -12,6 +12,7 @@ struct StoreListView: View {
     @State private var showingSync = false
     @State private var showingAuthenticatorImport = false
     @State private var showingBackup = false
+    @State private var pickingFolder = false
 
     var body: some View {
         List {
@@ -92,6 +93,14 @@ struct StoreListView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    // 3.0: nothing watches a folder store; this looks again.
+                    if model.folderName != nil {
+                        Button {
+                            Task { await model.reloadFolderStore() }
+                        } label: {
+                            Label("Reload from folder", systemImage: "arrow.clockwise")
+                        }
+                    }
                     Button {
                         showingAuthenticatorImport = true
                     } label: {
@@ -132,8 +141,24 @@ struct StoreListView: View {
         .sheet(isPresented: $model.showingSettings) {
             SettingsView()
         }
+        .storeFolderPicker(isPresented: $pickingFolder) { _ in }
+        .modifier(FolderDeviceKeyPrompt(
+            active: model.folderName != nil && !showingSync && !model.showingSettings
+        ))
         .overlay {
-            if model.visibleEntries.isEmpty {
+            if model.folderLost {
+                // 3.0: never another store's entries in its place.
+                ContentUnavailableView {
+                    Label("The store's folder can't be reached", systemImage: "folder.badge.questionmark")
+                } description: {
+                    Text("It was moved or deleted, or PassPony's access to it was taken away. If the folder still exists, your entries are still in it.")
+                } actions: {
+                    Button("Pick the folder again") { pickingFolder = true }
+                        .buttonStyle(.borderedProminent)
+                    Button("Switch to PassPony's storage") { model.useAppStorage() }
+                }
+                .background(Color(.systemGroupedBackground))
+            } else if model.visibleEntries.isEmpty {
                 if model.searchText.isEmpty {
                     ContentUnavailableView(
                         "No entries",
@@ -253,6 +278,12 @@ struct EntryRow: View {
                 .frame(width: 22)
             VStack(alignment: .leading) {
                 Text(name.components(separatedBy: "/").last ?? name)
+                // 3.0: a copy a sync tool made when two devices disagreed.
+                if conflictOf(name: name) != nil {
+                    Text("Sync conflict")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
                 if showFolder {
                     let folder = name.components(separatedBy: "/").dropLast().joined(separator: "/")
                     if !folder.isEmpty {

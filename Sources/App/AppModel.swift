@@ -118,8 +118,59 @@ final class AppModel: ObservableObject {
             }
             refresh()
             rebuildPasskeyIndex()
+            // 3.0: a folder store has no sync step to hang this on, so
+            // this phone lists its key, and looks for keys other devices
+            // added, whenever the store is opened.
+            if !inAppStorage, format == .passage, !folderLost {
+                Task { await joinRecipients() }
+            }
         } catch {
             lastError = error.ponyMessage
+        }
+    }
+
+    /// 3.0: look at a folder store again, because whatever syncs the
+    /// folder may have changed it while the app was away. Called when the
+    /// app comes back to the front and from the list's Reload. Nothing
+    /// watches the folder. A no-op for a store in PassPony's storage.
+    func reloadFolderStore() async {
+        guard storeLocation != .appStorage else { return }
+        if store == nil || folderLost {
+            openStore()
+            return
+        }
+        refresh()
+        if folderLost { return }
+        rebuildPasskeyIndex()
+        if format == .passage { await joinRecipients() }
+    }
+
+    /// 3.0: the entry this one is a sync tool's conflict copy of, or nil.
+    func conflictCopy(of name: String) -> ConflictCopy? {
+        conflictOf(name: name)
+    }
+
+    /// 3.0: keep a conflict copy as the entry it is a copy of. The copy is
+    /// read first, so an unreadable one changes nothing; then it is saved
+    /// under the original name and the copy is removed.
+    func keepConflictCopy(_ copy: String) -> Bool {
+        guard let store, let original = conflictOf(name: copy)?.original else { return false }
+        do {
+            var content = try store.readEntry(name: copy, backend: engine)
+            defer { content.resetBytes(in: 0..<content.count) }
+            try store.writeEntry(name: original, content: content, backend: engine)
+            try store.removeEntry(name: copy)
+            try? git?.commitPaths(
+                paths: [fileName(original), fileName(copy)],
+                message: commitMessageEdit(name: original)
+            )
+            PasskeyIndex.updateEntry(original, content: content, format: format)
+            PasskeyIndex.updateEntry(copy, content: nil, format: format)
+            refresh()
+            return true
+        } catch {
+            lastError = error.ponyMessage
+            return false
         }
     }
 
@@ -212,6 +263,16 @@ final class AppModel: ObservableObject {
 
     func refresh() {
         guard let store else { return }
+        // 3.0: the folder went away while the store was open. Stop
+        // showing entries that can no longer be read.
+        if case .folder(let url) = storeLocation {
+            var isDirectory: ObjCBool = false
+            if !FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+                || !isDirectory.boolValue {
+                closeLostFolder()
+                return
+            }
+        }
         do {
             entries = try store.entries()
             syncStatus = try? git?.status()

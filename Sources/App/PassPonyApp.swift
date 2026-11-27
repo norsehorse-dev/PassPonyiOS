@@ -86,6 +86,8 @@ struct RootView: View {
                 if !UnlockGate.isOpen { locked = true }
             case .active:
                 model.importInbox()
+                // 3.0: whatever syncs a folder store may have changed it.
+                Task { await model.reloadFolderStore() }
                     if locked, !UnlockGate.isOpen {
                     Task { await unlock() }
                 } else if UnlockGate.isOpen {

@@ -53,7 +53,7 @@ struct DiagnosticsView: View {
             systemVersion: UIDevice.current.systemVersion,
             device: Self.deviceIdentifier,
             format: format == .passage ? "passage" : "pass",
-            storePath: StorePaths.storeRoot(for: format).path,
+            storePath: Self.storePlace(for: format),
             entryCount: model.entries.count,
             git: git,
             autofillEnabled: autofillEnabled,
@@ -61,6 +61,19 @@ struct DiagnosticsView: View {
             keys: keys,
             sshKey: SshKeyStore.load()?.algorithm
         )
+    }
+
+    /// PassPony's own storage is a path worth reporting. A folder's path
+    /// names the folder and the app that owns it, so only its kind is said.
+    private static func storePlace(for format: StoreFormat) -> String {
+        switch StorePaths.location(for: format) {
+        case .appStorage:
+            return StorePaths.appStorageRoot(for: format).path
+        case .folder(let url):
+            return url.path.contains("/Mobile Documents/") ? "a folder (iCloud Drive)" : "a folder"
+        case .lostFolder:
+            return "a folder that can't be reached"
+        }
     }
 
     var body: some View {

@@ -19,6 +19,9 @@ struct EntryDetailView: View {
     /// The passkey waiting on the delete confirmation: its public ids only.
     @State private var deletingPasskey: PasskeyRef?
     @State private var passkeyError: String?
+    /// 3.0: which conflict-copy action is waiting on its confirmation.
+    @State private var confirmingKeep = false
+    @State private var confirmingDeleteCopy = false
 
     private struct PasskeyRef {
         let credentialId: Data
@@ -27,6 +30,41 @@ struct EntryDetailView: View {
 
     var body: some View {
         List {
+            if let conflict = model.conflictCopy(of: name) {
+                Section {
+                    Text("This is a conflict copy of \(conflict.original). Two devices changed that entry before they had synced, and the sync app kept both versions.")
+                        .font(.footnote)
+                    Button("Keep this version") { confirmingKeep = true }
+                        .confirmationDialog(
+                            "This version replaces \(conflict.original), and the copy is removed.",
+                            isPresented: $confirmingKeep,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Keep this version") {
+                                if model.keepConflictCopy(name) {
+                                    dismiss()
+                                } else {
+                                    error = model.lastError
+                                }
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        }
+                    Button("Delete this copy", role: .destructive) { confirmingDeleteCopy = true }
+                        .confirmationDialog(
+                            "The copy is deleted. \(conflict.original) stays as it is.",
+                            isPresented: $confirmingDeleteCopy,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Delete this copy", role: .destructive) {
+                                model.deleteEntry(name)
+                                dismiss()
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        }
+                } header: {
+                    Label("Sync conflict", systemImage: "exclamationmark.triangle")
+                }
+            }
             if let content {
                 if entryIsOtpOnly(content: content) {
                     // Line 1 is the URI (`pass otp insert`): there is no
