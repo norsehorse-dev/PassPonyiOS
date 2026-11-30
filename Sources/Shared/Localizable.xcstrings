@@ -1152,6 +1152,88 @@
         }
       }
     },
+    "A line with a colon in it is saved as a field, not as a note." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Zeile mit einem Doppelpunkt wird als Feld gesichert, nicht als Notiz."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una línea con dos puntos se guarda como campo, no como nota."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une ligne contenant deux-points est enregistrée comme champ, pas comme note."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Строка с двоеточием сохраняется как поле, а не как заметка."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma linha com dois-pontos é salva como campo, não como nota."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "含有冒号的行会保存为字段，而不是备注。"
+          }
+        }
+      }
+    },
+    "A new field is hidden like the password, unless it is named username, login, user, email or url." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein neues Feld wird wie das Passwort verborgen, außer es heißt username, login, user, email oder url."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un campo nuevo se oculta como la contraseña, salvo que se llame username, login, user, email o url."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un nouveau champ est masqué comme le mot de passe, sauf s'il s'appelle username, login, user, email ou url."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новое поле скрывается, как пароль, если только оно не называется username, login, user, email или url."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um campo novo fica oculto como a senha, a menos que se chame username, login, user, email ou url."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新字段会像密码一样隐藏，除非它的名称是 username、login、user、email 或 url。"
+          }
+        }
+      }
+    },
     "A pass is one encrypted file: the password on the first line, anything else after it.\n\nTry it now. This saves a real entry to your store." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1231,6 +1313,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "pass 密码库会为其 .gpg-id 中列出的密钥加密。请用已导入的密钥初始化一次。"
+          }
+        }
+      }
+    },
+    "A passkey saved with “On this device only” shows up here." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Passkey, der mit „Nur auf diesem Gerät“ gesichert wurde, erscheint hier."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquí aparece una llave de acceso guardada con «Solo en este dispositivo»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une clé d'accès enregistrée avec « Sur cet appareil uniquement » apparaît ici."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Здесь появится ключ доступа, сохранённый с вариантом «Только на этом устройстве»."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma chave de acesso salva com “Só neste dispositivo” aparece aqui."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以“仅在此设备上”保存的通行密钥会显示在这里。"
           }
         }
       }
@@ -7310,6 +7434,47 @@
         }
       }
     },
+    "Hide value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert ausblenden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar valor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la valeur"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть значение"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar valor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏值"
+          }
+        }
+      }
+    },
     "https://user:token@host/you/store.git or git@host:you/store.git" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8296,6 +8461,48 @@
         }
       }
     },
+    "In the store" : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Speicher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el almacén"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le coffre"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В хранилище"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cofre"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在密码库中"
+          }
+        }
+      }
+    },
     "Initialize" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8543,6 +8750,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发行方（网站）"
+          }
+        }
+      }
+    },
+    "It can't be restored, and no other device has it. Make sure you have another way into %@." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Er lässt sich nicht wiederherstellen, und kein anderes Gerät hat ihn. Stelle sicher, dass du einen anderen Zugang zu %@ hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede recuperar y ningún otro dispositivo la tiene. Asegúrate de tener otra forma de entrar en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle ne peut pas être restaurée et aucun autre appareil ne la possède. Assurez-vous d'avoir un autre moyen d'accéder à %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Его нельзя восстановить, и ни на одном другом устройстве его нет. Убедитесь, что у вас есть другой способ входа на %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela não pode ser recuperada e nenhum outro dispositivo a tem. Confirme que você tem outra forma de entrar em %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它无法恢复，其他设备上也没有。请确认你有其他登录 %@ 的方式。"
           }
         }
       }
@@ -8871,6 +9120,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以下条目保留了两个版本：%@。"
+          }
+        }
+      }
+    },
+    "Kept in the Secure Enclave. They don't sync or back up." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Secure Enclave aufbewahrt. Sie werden weder synchronisiert noch gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardan en el Secure Enclave. No se sincronizan ni se incluyen en copias de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservées dans la Secure Enclave. Elles ne sont ni synchronisées ni sauvegardées."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Хранятся в Secure Enclave. Не синхронизируются и не попадают в резервные копии."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ficam no Secure Enclave. Não sincronizam nem entram em backups."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存在 Secure Enclave 中，不会同步，也不会备份。"
           }
         }
       }
@@ -10871,6 +11162,48 @@
         }
       }
     },
+    "No passkeys on this device" : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Passkeys auf diesem Gerät"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay llaves de acceso en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune clé d'accès sur cet appareil"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На этом устройстве нет ключей доступа"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem chaves de acesso neste dispositivo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上没有通行密钥"
+          }
+        }
+      }
+    },
     "No random number source is available: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -11364,6 +11697,88 @@
         }
       }
     },
+    "Notes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметки"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备注"
+          }
+        }
+      }
+    },
+    "Notes (optional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas (opcional)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes (facultatif)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Заметки (необязательно)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas (opcional)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "备注（可选）"
+          }
+        }
+      }
+    },
     "Nothing was moved. PassPony's storage already has files with these names: %@" : {
       "comment" : "A list of up to 5 file names, separated by commas.",
       "isCommentAutoGenerated" : true,
@@ -11776,6 +12191,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在本设备上"
+          }
+        }
+      }
+    },
+    "On this device only" : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur auf diesem Gerät"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur cet appareil uniquement"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Только на этом устройстве"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só neste dispositivo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在此设备上"
           }
         }
       }
@@ -12492,6 +12949,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通行密钥"
+          }
+        }
+      }
+    },
+    "Passkeys on this device" : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passkeys auf diesem Gerät"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Llaves de acceso en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clés d'accès sur cet appareil"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключи доступа на этом устройстве"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaves de acesso neste dispositivo"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备上的通行密钥"
           }
         }
       }
@@ -16042,6 +16541,47 @@
         }
       }
     },
+    "Show value" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wert anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar valor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la valeur"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать значение"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar valor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示值"
+          }
+        }
+      }
+    },
     "Show welcome tour again" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18596,6 +19136,48 @@
         }
       }
     },
+    "The passkey is made inside this device's Secure Enclave and can't be copied off it. It isn't in your store, so it doesn't sync or back up. If this device is lost or erased, the passkey is gone, so keep another way into the account." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Passkey wird in der Secure Enclave dieses Geräts erzeugt und kann nicht von dort kopiert werden. Er liegt nicht in deinem Speicher und wird daher weder synchronisiert noch gesichert. Geht dieses Gerät verloren oder wird es gelöscht, ist der Passkey weg. Behalte also einen anderen Zugang zum Konto."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La llave de acceso se crea dentro del Secure Enclave de este dispositivo y no se puede copiar fuera de él. No está en tu almacén, así que no se sincroniza ni se incluye en copias de seguridad. Si este dispositivo se pierde o se borra, la llave de acceso desaparece, así que conserva otra forma de entrar en la cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé d'accès est créée dans la Secure Enclave de cet appareil et ne peut pas en être copiée. Elle n'est pas dans votre coffre, elle n'est donc ni synchronisée ni sauvegardée. Si cet appareil est perdu ou effacé, la clé d'accès disparaît : gardez un autre moyen d'accéder au compte."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ключ доступа создаётся в Secure Enclave этого устройства, и скопировать его оттуда нельзя. Его нет в вашем хранилище, поэтому он не синхронизируется и не попадает в резервные копии. Если устройство потеряно или стёрто, ключ доступа пропадёт, так что сохраните другой способ входа в аккаунт."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave de acesso é criada dentro do Secure Enclave deste dispositivo e não pode ser copiada para fora dele. Ela não fica no seu cofre, então não sincroniza nem entra em backups. Se este dispositivo for perdido ou apagado, a chave de acesso some, então mantenha outra forma de entrar na conta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通行密钥在此设备的 Secure Enclave 中生成，无法从中复制出来。它不在你的密码库中，因此不会同步，也不会备份。如果此设备丢失或被抹掉，通行密钥也随之消失，请保留其他登录该账户的方式。"
+          }
+        }
+      }
+    },
     "The passphrase is cached for %lld minutes (shared with autofill), then cleared." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19266,6 +19848,48 @@
         }
       }
     },
+    "These passkeys are kept in this device's Secure Enclave. They aren't in your store, so they don't sync or back up." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Passkeys liegen in der Secure Enclave dieses Geräts. Sie sind nicht in deinem Speicher und werden daher weder synchronisiert noch gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas llaves de acceso se guardan en el Secure Enclave de este dispositivo. No están en tu almacén, así que no se sincronizan ni se incluyen en copias de seguridad."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ces clés d'accès sont conservées dans la Secure Enclave de cet appareil. Elles ne sont pas dans votre coffre, elles ne sont donc ni synchronisées ni sauvegardées."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эти ключи доступа хранятся в Secure Enclave этого устройства. Их нет в вашем хранилище, поэтому они не синхронизируются и не попадают в резервные копии."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estas chaves de acesso ficam no Secure Enclave deste dispositivo. Elas não estão no seu cofre, então não sincronizam nem entram em backups."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这些通行密钥保存在此设备的 Secure Enclave 中。它们不在你的密码库中，因此不会同步，也不会备份。"
+          }
+        }
+      }
+    },
     "This app's SSH key can't be unlocked on this device. Delete it, then generate, import or restore a key." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -19467,6 +20091,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此设备无法创建设备密钥。"
+          }
+        }
+      }
+    },
+    "This device can't make that kind of passkey." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät kann diese Art von Passkey nicht erstellen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo no puede crear ese tipo de llave de acceso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil ne peut pas créer ce type de clé d'accès."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это устройство не может создать такой ключ доступа."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo não consegue criar esse tipo de chave de acesso."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法创建这种通行密钥。"
+          }
+        }
+      }
+    },
+    "This device can't use that passkey any more. It may have been made before the device was erased." : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät kann diesen Passkey nicht mehr verwenden. Möglicherweise wurde er erstellt, bevor das Gerät gelöscht wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo ya no puede usar esa llave de acceso. Puede que se creara antes de borrar el dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil ne peut plus utiliser cette clé d'accès. Elle a peut-être été créée avant l'effacement de l'appareil."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это устройство больше не может использовать этот ключ доступа. Возможно, он был создан до того, как устройство стёрли."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo não consegue mais usar essa chave de acesso. Talvez ela tenha sido criada antes de o dispositivo ser apagado."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备已无法使用该通行密钥。它可能是在设备被抹掉之前创建的。"
           }
         }
       }
@@ -22200,6 +22908,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这是哪种密码库？"
+          }
+        }
+      }
+    },
+    "Where to keep it" : {
+      "comment" : "iOS only. Device-bound passkeys (3.0).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo er aufbewahrt wird"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dónde guardarla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Où la conserver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Где хранить"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Onde guardar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存位置"
           }
         }
       }

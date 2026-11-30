@@ -116,6 +116,14 @@ verification. A small index in the app group (`passkeys-*.idx`) holds
 only the site, the entry name and the credential's public ids, so iOS can
 offer passkeys before anything is decrypted.
 
+A passkey can instead be kept on this device only (3.0,
+`Sources/Shared/DevicePasskeys.swift`). Its key is made in the Secure
+Enclave and never leaves it, every use needs Face ID, Touch ID or the
+passcode, and nothing about it is written to the store, so it works with
+no store at all. It does not sync, back up or export; Settings lists
+these passkeys and can delete them. Sites see a different AAGUID for this
+kind, and its backup flags are clear.
+
 Phones share a passage store through its root `.age-recipients` (2.0):
 after a sync, clone or publish, PassPony adds this device's public key
 there and commits, so everything saved from then on is readable by every

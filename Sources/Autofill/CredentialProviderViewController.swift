@@ -60,6 +60,13 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     ) {
         if let passkeyRequest = credentialRequest as? ASPasskeyCredentialRequest {
             guard UnlockGate.isOpen else { return cancel(.userInteractionRequired) }
+            // 3.0: the Secure Enclave wants the owner for a device-bound
+            // passkey, and this path may not show anything. Unless this
+            // process has already authenticated, go to the path that can.
+            if deviceRecord(for: passkeyRequest) != nil, !UnlockGate.hasEvaluatedContext {
+                DevicePasskeys.trace("controller: sign in without UI, handing over to the UI path")
+                return cancel(.userInteractionRequired)
+            }
             switch passkeyAssertion(for: passkeyRequest) {
             case .success(let credential):
                 extensionContext.completeAssertionRequest(using: credential)
@@ -101,13 +108,18 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         AppLanguage.activate()
         if let passkeyRequest = credentialRequest as? ASPasskeyCredentialRequest {
             Task { @MainActor in
+                DevicePasskeys.trace("controller: sign in with UI requested")
                 guard await UnlockGate.authenticate(reason: L("Unlock PassPony to use your passkey")) else {
+                    DevicePasskeys.trace("controller: unlock declined")
                     return self.cancel(.userCanceled)
                 }
+                DevicePasskeys.trace("controller: sign in with UI, unlocked, device passkey \(self.deviceRecord(for: passkeyRequest) != nil)")
                 switch self.passkeyAssertion(for: passkeyRequest) {
                 case .success(let credential):
-                    _ = await self.extensionContext.completeAssertionRequest(using: credential)
+                    let expired = await self.extensionContext.completeAssertionRequest(using: credential)
+                    DevicePasskeys.trace("controller: sign in answer handed over, expired: \(expired)")
                 case .failure(let error):
+                    DevicePasskeys.trace("controller: sign in failed: \(String(reflecting: error))")
                     log.error("UI passkey failed: \(String(describing: error), privacy: .public)")
                     self.cancel(.failed)
                 }
@@ -169,9 +181,24 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
 
     // MARK: Passkeys (2.0 rc3)
 
+    /// 3.0: the device-bound passkey a request is for, when it is one.
+    private func deviceRecord(for request: ASPasskeyCredentialRequest) -> DevicePasskeys.Record? {
+        guard let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity else { return nil }
+        return DevicePasskeys.find(credentialId: identity.credentialID)
+    }
+
     private func passkeyAssertion(
         for request: ASPasskeyCredentialRequest
     ) -> Result<ASPasskeyAssertionCredential, Error> {
+        if let record = deviceRecord(for: request) {
+            return Result {
+                try DevicePasskeys.assertion(
+                    record: record,
+                    clientDataHash: request.clientDataHash,
+                    context: UnlockGate.sessionContext
+                )
+            }
+        }
         guard
             let identity = request.credentialIdentity as? ASPasskeyCredentialIdentity,
             let entryName = PasskeyVault.entryName(for: identity)
@@ -204,41 +231,70 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         let rpId = identity.relyingPartyIdentifier
         // WebAuthn: a credential the site already lists means "already
         // registered"; the site shows its own message for that.
-        let known = PasskeyIndex.forRpId(rpId, format: StorePaths.currentFormat)
+        let known = PasskeyIndex.forRpId(rpId, format: StorePaths.currentFormat).map(\.credentialId)
+            + DevicePasskeys.forRpId(rpId).map(\.credentialId)
         if let excluded = request.excludedCredentials,
-           excluded.contains(where: { ex in known.contains { $0.credentialId == ex.credentialID } }) {
+           excluded.contains(where: { ex in known.contains(ex.credentialID) }) {
             return cancel(.matchedExcludedCredential)
         }
         let clientDataHash = request.clientDataHash
         let userHandle = identity.userHandle
         let userName = identity.userName
-        embed(UIHostingController(rootView: PasskeyRegistrationView(
+        let showSheet = { [weak self] in
+            guard let self else { return }
+            self.embed(UIHostingController(rootView: PasskeyRegistrationView(
             rpId: rpId,
             userName: userName,
             suggested: PasskeyVault.suggestedEntry(rpId: rpId),
             onSave: { [weak self] entryName in
+                DevicePasskeys.trace("controller: Save tapped, device only \(entryName == nil), gate open \(UnlockGate.isOpen)")
                 if !UnlockGate.isOpen {
                     guard await UnlockGate.authenticate(reason: L("Unlock PassPony to use your passkey")) else {
                         return L("PassPony needs to be unlocked to save the passkey.")
                     }
                 }
                 do {
-                    let credential = try PasskeyVault.register(
-                        entryName: entryName,
-                        rpId: rpId,
-                        userHandle: userHandle,
-                        userName: userName,
-                        clientDataHash: clientDataHash
-                    )
-                    _ = await self?.extensionContext.completeRegistrationRequest(using: credential)
+                    let credential: ASPasskeyRegistrationCredential
+                    if let entryName {
+                        credential = try PasskeyVault.register(
+                            entryName: entryName,
+                            rpId: rpId,
+                            userHandle: userHandle,
+                            userName: userName,
+                            clientDataHash: clientDataHash
+                        )
+                    } else {
+                        // 3.0: on this device only. No store is touched.
+                        credential = try DevicePasskeys.register(
+                            rpId: rpId,
+                            userHandle: userHandle,
+                            userName: userName,
+                            clientDataHash: clientDataHash,
+                            context: UnlockGate.sessionContext
+                        )
+                    }
+                    DevicePasskeys.trace("controller: answering iOS, device only \(entryName == nil)")
+                    // The Bool is "expired": false means iOS still had the
+                    // request open and took the answer.
+                    let expired = await self?.extensionContext.completeRegistrationRequest(using: credential)
+                    DevicePasskeys.trace("controller: answer handed over, expired: \(String(describing: expired))")
                     return nil
                 } catch {
+                    DevicePasskeys.trace("controller: failed: \(String(reflecting: error))")
                     log.error("passkey registration failed: \(String(describing: error), privacy: .public)")
+                    #if DEBUG
+                    // Debug builds show what actually failed, under the
+                    // message a release build shows alone.
+                    return error.ponyMessage + "\n\n" + String(reflecting: error)
+                    #else
                     return error.ponyMessage
+                    #endif
                 }
             },
             onCancel: { [weak self] in self?.cancel(.userCanceled) }
-        )))
+            )))
+        }
+        showSheet()
     }
 
     /// iOS asks for PassPony's passkeys for a site (the person chose
@@ -250,7 +306,17 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         AppLanguage.activate()
         let rpId = requestParameters.relyingPartyIdentifier
         let allowed = requestParameters.allowedCredentials
-        let refs = PasskeyIndex.forRpId(rpId, format: StorePaths.currentFormat)
+        // 3.0: the store's passkeys, then the ones kept on this device.
+        let deviceRefs = DevicePasskeys.forRpId(rpId).map { record in
+            PasskeyIndex.Ref(
+                rpId: record.rpId,
+                entryName: record.userName.isEmpty ? record.rpId : record.userName,
+                credentialId: record.credentialId,
+                userHandle: record.userHandle,
+                deviceBound: true
+            )
+        }
+        let refs = (PasskeyIndex.forRpId(rpId, format: StorePaths.currentFormat) + deviceRefs)
             .filter { allowed.isEmpty || allowed.contains($0.credentialId) }
         let clientDataHash = requestParameters.clientDataHash
         embed(UIHostingController(rootView: PasskeyPickerView(
@@ -261,12 +327,21 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                     return L("PassPony needs to be unlocked to use the passkey.")
                 }
                 do {
-                    let credential = try PasskeyVault.assertion(
-                        entryName: ref.entryName,
-                        rpId: rpId,
-                        credentialId: ref.credentialId,
-                        clientDataHash: clientDataHash
-                    )
+                    let credential: ASPasskeyAssertionCredential
+                    if ref.deviceBound, let record = DevicePasskeys.find(credentialId: ref.credentialId) {
+                        credential = try DevicePasskeys.assertion(
+                            record: record,
+                            clientDataHash: clientDataHash,
+                            context: UnlockGate.sessionContext
+                        )
+                    } else {
+                        credential = try PasskeyVault.assertion(
+                            entryName: ref.entryName,
+                            rpId: rpId,
+                            credentialId: ref.credentialId,
+                            clientDataHash: clientDataHash
+                        )
+                    }
                     _ = await self?.extensionContext.completeAssertionRequest(using: credential)
                     return nil
                 } catch {

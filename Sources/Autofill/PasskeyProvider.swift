@@ -144,10 +144,17 @@ enum PasskeyVault {
 struct PasskeyRegistrationView: View {
     let rpId: String
     let userName: String
-    let onSave: @MainActor (_ entryName: String) async -> String?
+    /// `entryName` is nil for a passkey kept on this device only (3.0).
+    let onSave: @MainActor (_ entryName: String?) async -> String?
     let onCancel: () -> Void
 
     @State private var entryName: String
+    @State private var deviceOnly = false
+    #if DEBUG
+    // Starts from what the last sheet left behind, so the switch never
+    // shows off while the setting is still on (which misled a test run).
+    @State private var debugBackedUp = DevicePasskeys.debugForceBackedUp
+    #endif
     @State private var busy = false
     @State private var error: String?
 
@@ -155,7 +162,7 @@ struct PasskeyRegistrationView: View {
         rpId: String,
         userName: String,
         suggested: String,
-        onSave: @escaping @MainActor (_ entryName: String) async -> String?,
+        onSave: @escaping @MainActor (_ entryName: String?) async -> String?,
         onCancel: @escaping () -> Void
     ) {
         self.rpId = rpId
@@ -179,15 +186,46 @@ struct PasskeyRegistrationView: View {
                         LabeledContent("Account", value: userName)
                     }
                 }
-                Section {
-                    TextField("Entry", text: $entryName)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                if DevicePasskeys.isOffered {
+                    Section {
+                        Picker("Where to keep it", selection: $deviceOnly) {
+                            Text("In the store").tag(false)
+                            Text("On this device only").tag(true)
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
                         .disabled(busy)
-                } header: {
-                    Text("Entry")
-                } footer: {
-                    Text("The passkey is added to this entry. If it doesn't exist yet, PassPony creates it.")
+                        #if DEBUG
+                        // Experiment only, never in a release build.
+                        if deviceOnly {
+                            Toggle(isOn: $debugBackedUp) {
+                                Text(verbatim: "Debug: backed-up flag on")
+                            }
+                            .onChange(of: debugBackedUp) { _, on in
+                                DevicePasskeys.debugForceBackedUp = on
+                            }
+
+                        }
+                        #endif
+                    } header: {
+                        Text("Where to keep it")
+                    } footer: {
+                        if deviceOnly {
+                            Text("The passkey is made inside this device's Secure Enclave and can't be copied off it. It isn't in your store, so it doesn't sync or back up. If this device is lost or erased, the passkey is gone, so keep another way into the account.")
+                        }
+                    }
+                }
+                if !deviceOnly {
+                    Section {
+                        TextField("Entry", text: $entryName)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .disabled(busy)
+                    } header: {
+                        Text("Entry")
+                    } footer: {
+                        Text("The passkey is added to this entry. If it doesn't exist yet, PassPony creates it.")
+                    }
                 }
                 if let error {
                     Section {
@@ -206,11 +244,11 @@ struct PasskeyRegistrationView: View {
                         busy = true
                         error = nil
                         Task {
-                            error = await onSave(cleanName)
+                            error = await onSave(deviceOnly ? nil : cleanName)
                             busy = false
                         }
                     }
-                    .disabled(busy || cleanName.isEmpty)
+                    .disabled(busy || (!deviceOnly && cleanName.isEmpty))
                 }
             }
         }
@@ -241,7 +279,7 @@ struct PasskeyPickerView: View {
                                 busy = false
                             }
                         } label: {
-                            Label(ref.entryName, systemImage: "person.badge.key")
+                            Label(ref.entryName, systemImage: ref.deviceBound ? "iphone" : "person.badge.key")
                         }
                         .disabled(busy)
                     }

@@ -17,6 +17,10 @@ enum PasskeyIndex {
         var entryName: String
         var credentialId: Data
         var userHandle: Data
+        /// 3.0: a device-bound passkey, listed beside the store's in the
+        /// extension's picker. Never written to the index file; for these
+        /// `entryName` is the account name to show.
+        var deviceBound = false
     }
 
     private static let lock = NSLock()

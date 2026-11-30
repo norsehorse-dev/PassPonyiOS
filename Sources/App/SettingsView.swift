@@ -307,6 +307,26 @@ struct SettingsView: View {
                     Text("About")
                 }
 
+                // 3.0: passkeys kept in the Secure Enclave, outside any store.
+                if DevicePasskeys.isOffered || !DevicePasskeys.all().isEmpty {
+                    Section {
+                        NavigationLink {
+                            DevicePasskeysView()
+                        } label: {
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Passkeys on this device")
+                                    Text("Kept in the Secure Enclave. They don't sync or back up.")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            } icon: {
+                                Image(systemName: "iphone")
+                            }
+                        }
+                    }
+                }
+
                 Section {
                     NavigationLink {
                         DiagnosticsView()

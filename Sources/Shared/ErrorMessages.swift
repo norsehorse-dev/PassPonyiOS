@@ -22,6 +22,11 @@ extension Error {
         case let error as PasskeyError: return error.ponyMessage
         case let error as AgeIdentityStore.ImportError: return error.ponyMessage
         case let error as EnclaveAgeIdentity.SetupError: return error.ponyMessage
+        case let error as DevicePasskeys.Failure:
+            switch error {
+            case .unavailable: return L("This device can't make that kind of passkey.")
+            case .keyUnusable: return L("This device can't use that passkey any more. It may have been made before the device was erased.")
+            }
         // Never raw error text in the UI. The diagnostics report is
         // where the details go.
         default: return L("Something went wrong. Try again, and if it keeps happening, copy the report in Settings, Diagnostics.")

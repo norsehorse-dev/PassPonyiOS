@@ -26,7 +26,10 @@ enum AutofillIdentities {
             // 2.0 rc3: passkeys come from the passkey index, which holds
             // only site, entry name and the credential's public ids.
             let passkeys: [ASCredentialIdentity] = PasskeyIndex.identities(format: StorePaths.currentFormat)
-            store.replaceCredentialIdentities(identities + passkeys)
+            // 3.0: device-bound passkeys are not in any store. Without
+            // them here, replacing the list would drop them.
+            let devicePasskeys: [ASCredentialIdentity] = DevicePasskeys.identities()
+            store.replaceCredentialIdentities(identities + passkeys + devicePasskeys)
         }
     }
 
