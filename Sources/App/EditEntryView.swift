@@ -91,6 +91,8 @@ struct EditEntryView: View {
     @State private var values: [String: String]
     @State private var newKey = ""
     @State private var newValue = ""
+    /// 3.0: the plain lines under the fields.
+    @State private var notes: String
     @State private var otpauthEdit: OtpauthEdit = .unchanged
     @State private var showingOtpSetup: Bool
     @State private var showingGenerator = false
@@ -101,6 +103,7 @@ struct EditEntryView: View {
     private let fieldKeys: [String]
     private let originalValues: [String: String]
     private let originalPassword: String
+    private let originalNotes: String
     /// The entry's code as loaded (TOTP or HOTP), as its summary line; nil
     /// when it has none.
     private let originalTotp: String?
@@ -137,6 +140,9 @@ struct EditEntryView: View {
             ? nil
             : (entryOtpSummaryLine(content: original) ?? "")
         self.otpOnly = entryIsOtpOnly(content: original)
+        let notes = entryNotes(content: original)
+        self.originalNotes = notes
+        _notes = State(initialValue: notes)
         _password = State(initialValue: pw)
         _values = State(initialValue: pairs)
         _showingOtpSetup = State(initialValue: openOtpSetup)
@@ -181,26 +187,43 @@ struct EditEntryView: View {
                 if !fieldKeys.isEmpty {
                     Section("Fields") {
                         ForEach(fieldKeys, id: \.self) { key in
-                            TextField(
-                                key,
-                                text: Binding(
-                                    get: { values[key] ?? "" },
-                                    set: { values[key] = $0 }
-                                )
+                            let value = Binding(
+                                get: { values[key] ?? "" },
+                                set: { values[key] = $0 }
                             )
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                            if FieldVisibility.isPlain(key) {
+                                TextField(key, text: value)
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                            } else {
+                                // 3.0: hidden like the password until asked for.
+                                RevealableField(title: key, text: value)
+                            }
                         }
                     }
                 }
                 otpauthSection
-                Section("Add field") {
+                Section {
                     TextField("key", text: $newKey)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                     TextField("value", text: $newValue)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                } header: {
+                    Text("Add field")
+                } footer: {
+                    Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                }
+                Section {
+                    TextEditor(text: $notes)
+                        .frame(minHeight: 110)
+                } header: {
+                    Text("Notes")
+                } footer: {
+                    if notes.split(separator: "\n").contains(where: { $0.contains(":") }) {
+                        Text("A line with a colon in it is saved as a field, not as a note.")
+                    }
                 }
             }
             .navigationTitle("Edit \(name.components(separatedBy: "/").last ?? name)")
@@ -323,6 +346,7 @@ struct EditEntryView: View {
         password != originalPassword
             || fieldKeys.contains { values[$0] != originalValues[$0] }
             || (!newKey.isEmpty && !newValue.isEmpty)
+            || notes != originalNotes
             || otpauthChanged
     }
 
@@ -345,6 +369,9 @@ struct EditEntryView: View {
                 key: newKey.trimmingCharacters(in: .whitespaces),
                 value: newValue
             )
+        }
+        if notes != originalNotes {
+            content = entrySetNotes(content: content, notes: notes)
         }
         switch otpauthEdit {
         case .unchanged:

@@ -7,6 +7,8 @@ struct EntryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var content: Data?
     @State private var revealed = false
+    /// 3.0: which hidden fields are showing, by position in the entry.
+    @State private var revealedFields: Set<Int> = []
     @State private var error: String?
     @State private var showingEdit = false
     /// Whether the edit sheet opens straight into the one-time code setup
@@ -309,12 +311,35 @@ struct EntryDetailView: View {
         let fields = entryFields(content: content).filter { $0.key != "passkey" }
         if !fields.isEmpty {
             Section("Fields") {
-                ForEach(fields, id: \.key) { field in
+                // By position, not key: an entry can repeat a key.
+                ForEach(Array(fields.enumerated()), id: \.offset) { pair in
+                    let index = pair.offset
+                    let field = pair.element
+                    let hidden = !FieldVisibility.isPlain(field.key)
+                    let showing = !hidden || revealedFields.contains(index)
                     HStack {
                         Text(field.key).foregroundStyle(.secondary)
                         Spacer()
-                        Text(field.value)
-                            .textSelection(.enabled)
+                        if showing {
+                            Text(field.value)
+                                .textSelection(.enabled)
+                        } else {
+                            Text(verbatim: FieldVisibility.mask(field.value))
+                                .font(.system(.body, design: .monospaced))
+                        }
+                        if hidden {
+                            Button {
+                                if revealedFields.contains(index) {
+                                    revealedFields.remove(index)
+                                } else {
+                                    revealedFields.insert(index)
+                                }
+                            } label: {
+                                Image(systemName: showing ? "eye.slash" : "eye")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(showing ? Text("Hide value") : Text("Show value"))
+                        }
                         Button {
                             Clipboard.copyEphemeral(Data(field.value.utf8))
                         } label: {
@@ -323,6 +348,14 @@ struct EntryDetailView: View {
                         .buttonStyle(.borderless)
                     }
                 }
+            }
+        }
+        // 3.0: the plain lines under the fields, which nothing showed before.
+        let notes = entryNotes(content: content)
+        if !notes.isEmpty {
+            Section("Notes") {
+                Text(verbatim: notes)
+                    .textSelection(.enabled)
             }
         }
     }

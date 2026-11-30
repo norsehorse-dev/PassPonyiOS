@@ -14,6 +14,8 @@ struct AddEntryView: View {
     @State private var password = ""
     @State private var username = ""
     @State private var url = ""
+    /// 3.0: free text, saved as the plain lines under the fields.
+    @State private var notes = ""
     /// The one-time code chosen in the setup sheet, held here until Save.
     @State private var otpauth: String?
     @State private var showingOtpSetup = false
@@ -63,6 +65,16 @@ struct AddEntryView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
+                }
+                Section {
+                    TextEditor(text: $notes)
+                        .frame(minHeight: 90)
+                } header: {
+                    Text("Notes (optional)")
+                } footer: {
+                    if notes.split(separator: "\n").contains(where: { $0.contains(":") }) {
+                        Text("A line with a colon in it is saved as a field, not as a note.")
+                    }
                 }
                 Section("One-time code (optional)") {
                     if let otpauth {
@@ -131,7 +143,10 @@ struct AddEntryView: View {
         if !username.isEmpty { content += "username: \(username)\n" }
         if !url.isEmpty { content += "url: \(url)\n" }
         if !otpOnly, let otpauth { content += otpauth + "\n" }
-        let data = Data(content.utf8)
+        var data = Data(content.utf8)
+        if !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            data = entrySetNotes(content: data, notes: notes)
+        }
         switch model.addEntry(name: name, content: data) {
         case .saved: dismiss()
         case .exists: confirmReplace = data
