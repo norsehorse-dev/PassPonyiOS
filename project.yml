@@ -24,7 +24,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: 4AVJZV35G8
     CODE_SIGN_STYLE: Automatic
-    TARGETED_DEVICE_FAMILY: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
 
 schemes:
   PassPony:
@@ -102,6 +102,12 @@ targets:
           PassPony uses the camera to scan QR codes when you set up a one-time code.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        # iPad (3.0): every orientation, which iPadOS multitasking requires.
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
 
   PassPonyAutofill:
     type: app-extension

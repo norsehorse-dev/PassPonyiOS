@@ -35,12 +35,21 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("passpony.onboardingCompleted") private var onboardingCompleted = false
     @State private var locked = true
+    /// Regular on an iPad window wide enough for two columns. An iPhone is
+    /// portrait only, so it is always compact here.
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         Group {
             if onboardingCompleted {
-                NavigationStack {
-                    StoreListView()
+                Group {
+                    if sizeClass == .regular {
+                        WideStoreView()
+                    } else {
+                        NavigationStack {
+                            StoreListView()
+                        }
+                    }
                 }
                 .redacted(reason: locked ? .privacy : [])
                 .overlay {

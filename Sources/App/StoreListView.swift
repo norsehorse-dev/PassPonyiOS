@@ -178,7 +178,7 @@ struct StoreListView: View {
     private var searchResults: some View {
         Section("Results") {
             ForEach(model.visibleEntries, id: \.name) { entry in
-                NavigationLink(value: BrowseTarget.entry(entry.name)) {
+                EntryLink(name: entry.name) {
                     EntryRow(name: entry.name, showFolder: true)
                 }
             }
@@ -234,7 +234,7 @@ struct FolderLevelSections: View {
         if !level.entries.isEmpty {
             Section {
                 ForEach(level.entries, id: \.self) { leaf in
-                    NavigationLink(value: BrowseTarget.entry(prefix + leaf)) {
+                    EntryLink(name: prefix + leaf) {
                         EntryRow(name: prefix + leaf, showFolder: false)
                     }
                 }

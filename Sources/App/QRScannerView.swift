@@ -204,6 +204,20 @@ final class QRCameraController: UIViewController, AVCaptureMetadataOutputObjects
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         previewLayer?.frame = view.bounds
+        // An iPad rotates (3.0). Keep the preview upright in every
+        // orientation; an iPhone is portrait only and always gets 90.
+        if let connection = previewLayer?.connection {
+            let angle: CGFloat
+            switch view.window?.windowScene?.interfaceOrientation {
+            case .landscapeRight: angle = 0
+            case .landscapeLeft: angle = 180
+            case .portraitUpsideDown: angle = 270
+            default: angle = 90
+            }
+            if connection.isVideoRotationAngleSupported(angle) {
+                connection.videoRotationAngle = angle
+            }
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
