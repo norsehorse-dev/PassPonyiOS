@@ -26,6 +26,9 @@ struct CredentialImportView: View {
     @State private var rows: [Row] = []
     @State private var message: String?
     @State private var loaded = false
+    @State private var working = false
+    @State private var done = 0
+    @State private var total = 0
 
     private var kinds: ExchangeKinds {
         ExchangeKinds(passwords: wantPasswords, codes: wantCodes, notes: wantNotes, passkeys: wantPasskeys)
@@ -90,10 +93,10 @@ struct CredentialImportView: View {
                         Text("Nothing in this export can be imported.")
                             .foregroundStyle(.secondary)
                     }
-                    ForEach($rows) { $row in
+                    ForEach(rows) { row in
                         if row.login.content(kinds) != nil {
                             VStack(alignment: .leading, spacing: 4) {
-                                Toggle(isOn: $row.selected) {
+                                Toggle(isOn: selected(row.id)) {
                                     HStack(spacing: 6) {
                                         Text(verbatim: describe(row.login))
                                         if kinds.codes, row.login.otpauth != nil {
@@ -108,7 +111,7 @@ struct CredentialImportView: View {
                                         }
                                     }
                                 }
-                                TextField("Entry name", text: $row.name)
+                                TextField("Entry name", text: name(row.id))
                                     .textInputAutocapitalization(.never)
                                     .autocorrectionDisabled()
                                     .disabled(!row.selected)
@@ -136,10 +139,13 @@ struct CredentialImportView: View {
                     }
                 }
 
-                if let message {
+                if working {
+                    Section { Text("Saving \(done) of \(total)").font(.footnote) }
+                } else if let message {
                     Section { Text(message).font(.footnote) }
                 }
             }
+            .disabled(working)
             .navigationTitle("Import logins")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -147,8 +153,12 @@ struct CredentialImportView: View {
                     Button("Done") { onClose() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Import \(ready.count) entries")) { importRows(ready) }
-                        .disabled(ready.isEmpty)
+                    if working {
+                        ProgressView()
+                    } else {
+                        Button(L("Import \(ready.count) entries")) { importRows(ready) }
+                            .disabled(ready.isEmpty)
+                    }
                 }
             }
         }
@@ -158,6 +168,26 @@ struct CredentialImportView: View {
             loaded = true
             rows = suggestedRows()
         }
+    }
+
+    // Bindings by id, not by position: rows leave the list when they are
+    // imported, and a binding to a position that is gone crashes.
+    private func selected(_ id: UUID) -> Binding<Bool> {
+        Binding(
+            get: { rows.first { $0.id == id }?.selected ?? false },
+            set: { value in
+                if let index = rows.firstIndex(where: { $0.id == id }) { rows[index].selected = value }
+            }
+        )
+    }
+
+    private func name(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { rows.first { $0.id == id }?.name ?? "" },
+            set: { value in
+                if let index = rows.firstIndex(where: { $0.id == id }) { rows[index].name = value }
+            }
+        )
     }
 
     private var existingNote: String {
@@ -221,9 +251,21 @@ struct CredentialImportView: View {
             let login = row.login
             return (cleaned(row.name), content, { login.merged(into: $0, kinds: kinds) })
         }
-        let result = model.importEntries(items, onExisting: onExisting)
-        let done = Set(ready.map(\.id))
-        rows.removeAll { done.contains($0.id) }
+        let conflict = onExisting
+        working = true
+        done = 0
+        total = items.count
+        message = nil
+        Task { @MainActor in
+            let result = await model.importEntries(items, onExisting: conflict) { done = $0 + 1 }
+            let written = Set(ready.map(\.id))
+            rows.removeAll { written.contains($0.id) }
+            message = summary(result)
+            working = false
+        }
+    }
+
+    private func summary(_ result: AppModel.ImportOutcome) -> String {
         var lines = [L("Imported \(result.added) entries.")]
         if result.replaced > 0 { lines.append(L("\(result.replaced) replaced.")) }
         if result.merged > 0 { lines.append(L("\(result.merged) merged.")) }
@@ -232,6 +274,6 @@ struct CredentialImportView: View {
             lines.append(L("\(result.failed) could not be saved."))
             if let error = model.lastError { lines.append(error) }
         }
-        message = lines.joined(separator: " ")
+        return lines.joined(separator: " ")
     }
 }

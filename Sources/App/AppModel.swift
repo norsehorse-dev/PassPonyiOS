@@ -354,18 +354,23 @@ final class AppModel: ObservableObject {
     /// export, one commit each. A new name is added. A name that is taken
     /// follows `onExisting`: left alone, replaced by `content`, or read,
     /// passed through `merge` and saved (left alone when that changes
-    /// nothing). A failure is counted and does not stop the rest.
+    /// nothing). A failure is counted and does not stop the rest. The
+    /// store is not safe to use from two threads, so this stays on the
+    /// main one and steps aside every few entries to let `progress` show.
     func importEntries(
         _ items: [(name: String, content: Data, merge: (Data) -> Data)],
-        onExisting: ImportConflict
-    ) -> ImportOutcome {
+        onExisting: ImportConflict,
+        progress: (Int) -> Void
+    ) async -> ImportOutcome {
         var outcome = ImportOutcome()
         guard let store else {
             lastError = StoreError.NoStore.ponyMessage
             outcome.failed = items.count
             return outcome
         }
-        for item in items {
+        for (index, item) in items.enumerated() {
+            progress(index)
+            if index % 5 == 4 { await Task.yield() }
             do {
                 do {
                     try store.addEntry(name: item.name, content: item.content, backend: engine)
