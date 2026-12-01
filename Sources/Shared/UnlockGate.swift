@@ -109,15 +109,28 @@ enum UnlockGate {
     /// On devices without any protection configured (fresh simulator),
     /// auth is treated as passed — development convenience only; real
     /// devices always have at least a passcode path.
+    ///
+    /// 3.0: the AutoFill extension sometimes gets a refusal in the same
+    /// second it asks, before the sheet could have been shown (seen on a
+    /// device, Nov 2026: two passkey sign-ins failed that way and the
+    /// third went through). Nobody declined anything, so a refusal that
+    /// fast which is not the owner's own cancel is asked once more after
+    /// half a second.
     static func authenticate(
         reason: String = L("Unlock your password store")
     ) async -> Bool {
+        if await evaluate(reason: reason, mayRetry: true) { return true }
+        return false
+    }
+
+    private static func evaluate(reason: String, mayRetry: Bool) async -> Bool {
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
             markUnlocked()
             return true
         }
+        let started = Date()
         do {
             let ok = try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
@@ -129,6 +142,15 @@ enum UnlockGate {
             }
             return ok
         } catch {
+            let took = Date().timeIntervalSince(started)
+            let code = (error as? LAError)?.code
+            DevicePasskeys.trace("unlock: refused after \(String(format: "%.2f", took)) s: \(String(reflecting: error))")
+            let ownersChoice = code == .userCancel || code == .userFallback || code == .biometryLockout
+            if mayRetry, took < 1, !ownersChoice {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                DevicePasskeys.trace("unlock: asking once more")
+                return await evaluate(reason: reason, mayRetry: false)
+            }
             return false
         }
     }
