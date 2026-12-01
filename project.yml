@@ -103,6 +103,23 @@ targets:
         # 3.0: the activity the system launches the app with when another
         # password manager exports to it. Apple's page names it both ways,
         # so both are declared.
+        # 3.0: a shared entry, the file one phone sends another
+        # (EntryShare.swift). The app owns the type and opens a copy.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: PassPony shared entry
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - dev.norsehorse.passpony.entry
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: dev.norsehorse.passpony.entry
+            UTTypeDescription: PassPony shared entry
+            UTTypeConformsTo:
+              - public.data
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - passpony-entry
+        LSSupportsOpeningDocumentsInPlace: false
         NSUserActivityTypes:
           - ASCredentialExchangeActivity
           - ASCredentialExchangeActivityType

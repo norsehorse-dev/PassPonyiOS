@@ -12,6 +12,7 @@ struct StoreListView: View {
     @State private var showingSync = false
     @State private var showingAuthenticatorImport = false
     @State private var showingBackup = false
+    @State private var showingReceive = false
     @State private var pickingFolder = false
 
     var body: some View {
@@ -106,6 +107,12 @@ struct StoreListView: View {
                     } label: {
                         Label("Import from Authenticator", systemImage: "qrcode")
                     }
+                    // 3.0: someone is about to share an entry with this phone.
+                    Button {
+                        showingReceive = true
+                    } label: {
+                        Label("Receive an entry", systemImage: "square.and.arrow.down")
+                    }
                     Button {
                         showingBackup = true
                     } label: {
@@ -126,6 +133,9 @@ struct StoreListView: View {
         }
         .sheet(isPresented: $showingAuthenticatorImport) {
             AuthenticatorImportView()
+        }
+        .sheet(isPresented: $showingReceive) {
+            ReceiveEntryView()
         }
         .sheet(isPresented: $showingBackup) {
             NavigationStack {

@@ -15,6 +15,7 @@ struct EntryDetailView: View {
     /// (the "Set up one-time code" shortcut). A flag, never a secret.
     @State private var editOpensOtp = false
     @State private var showingMove = false
+    @State private var showingShare = false
     /// The last HOTP code shown; kept until the screen goes.
     @State private var hotpCode: String?
     @State private var hotpError: String?
@@ -113,6 +114,13 @@ struct EntryDetailView: View {
                     } label: {
                         Label("Move / rename", systemImage: "folder")
                     }
+                    // 3.0: to one person, by a key their phone shows.
+                    Button {
+                        showingShare = true
+                    } label: {
+                        Label("Share…", systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(content == nil)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
@@ -128,6 +136,11 @@ struct EntryDetailView: View {
                     // The entry is gone; this detail view is stale. Pop it.
                     onDeleted: { dismiss() }
                 )
+            }
+        }
+        .sheet(isPresented: $showingShare) {
+            if let content {
+                ShareEntryView(name: name, content: content)
             }
         }
         .sheet(isPresented: $showingMove) {

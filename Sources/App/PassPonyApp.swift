@@ -42,6 +42,9 @@ struct RootView: View {
     /// until the import sheet is closed. Shown only while unlocked.
     @State private var exchangeBatch: ExchangeBatch?
     @State private var exchangeError: String?
+    /// 3.0: a `.passpony-entry` file opened with the app, kept until its
+    /// sheet is closed. Shown only while unlocked.
+    @State private var incomingShare: IncomingShare?
 
     var body: some View {
         Group {
@@ -109,6 +112,23 @@ struct RootView: View {
             default:
                 break
             }
+        }
+        .onOpenURL { url in
+            guard url.pathExtension.lowercased() == EntryShare.fileExtension else { return }
+            // A file from another app may need its access opened first.
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else { return }
+            incomingShare = IncomingShare(sealed: data)
+            // The system's copy in the app's inbox has done its job.
+            if url.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: url) }
+        }
+        .sheet(item: Binding(
+            get: { locked ? nil : incomingShare },
+            set: { if !locked { incomingShare = $0 } }
+        )) { share in
+            ImportSharedEntryView(incoming: share) { incomingShare = nil }
+                .environmentObject(model)
         }
         .modifier(CredentialExchangeReceiver(
             onBatch: { exchangeBatch = $0 },
