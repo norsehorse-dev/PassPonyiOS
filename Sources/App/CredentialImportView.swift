@@ -20,6 +20,7 @@ struct CredentialImportView: View {
     @AppStorage("passpony.import.passwords") private var wantPasswords = true
     @AppStorage("passpony.import.codes") private var wantCodes = true
     @AppStorage("passpony.import.notes") private var wantNotes = true
+    @AppStorage("passpony.import.passkeys") private var wantPasskeys = true
     @AppStorage("passpony.import.onExisting") private var onExistingRaw = ImportConflict.skip.rawValue
 
     @State private var rows: [Row] = []
@@ -27,7 +28,7 @@ struct CredentialImportView: View {
     @State private var loaded = false
 
     private var kinds: ExchangeKinds {
-        ExchangeKinds(passwords: wantPasswords, codes: wantCodes, notes: wantNotes)
+        ExchangeKinds(passwords: wantPasswords, codes: wantCodes, notes: wantNotes, passkeys: wantPasskeys)
     }
 
     private var onExisting: ImportConflict {
@@ -50,11 +51,12 @@ struct CredentialImportView: View {
                 Section {
                     Toggle("Passwords", isOn: $wantPasswords)
                     Toggle("One-time codes", isOn: $wantCodes)
+                    Toggle("Passkeys", isOn: $wantPasskeys)
                     Toggle("Notes", isOn: $wantNotes)
                 } header: {
                     Text("What to import")
                 } footer: {
-                    Text("Passwords come with their user name and address. A login needs a password or a one-time code to become an entry.")
+                    Text("Passwords come with their user name and address. A login needs a password, a one-time code or a passkey to become an entry.")
                 }
 
                 Section {
@@ -68,6 +70,7 @@ struct CredentialImportView: View {
                             wantPasswords = true
                             wantCodes = true
                             wantNotes = true
+                            wantPasskeys = true
                             onExistingRaw = ImportConflict.skip.rawValue
                         }
                     }
@@ -98,6 +101,11 @@ struct CredentialImportView: View {
                                                 .foregroundStyle(.secondary)
                                                 .accessibilityLabel(Text("One-time code"))
                                         }
+                                        if kinds.passkeys, !row.login.passkeys.isEmpty {
+                                            Image(systemName: "person.badge.key")
+                                                .foregroundStyle(.secondary)
+                                                .accessibilityLabel(Text("Passkey"))
+                                        }
                                     }
                                 }
                                 TextField("Entry name", text: $row.name)
@@ -120,7 +128,10 @@ struct CredentialImportView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("From \(batch.source). Each login you pick becomes its own entry.")
                         if batch.leftOut > 0 {
-                            Text("\(batch.leftOut) items have no password or one-time code and are left out.")
+                            Text("\(batch.leftOut) items have no password, one-time code or passkey and are left out.")
+                        }
+                        if batch.unusablePasskeys > 0 {
+                            Text("\(batch.unusablePasskeys) passkeys use a kind of key PassPony cannot sign in with and are left out.")
                         }
                     }
                 }

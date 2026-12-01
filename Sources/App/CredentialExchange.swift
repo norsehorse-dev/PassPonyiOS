@@ -1,4 +1,5 @@
 import AuthenticationServices
+import CryptoKit
 import Foundation
 import SwiftUI
 
@@ -8,6 +9,15 @@ struct ExchangeKinds: Equatable {
     var passwords = true
     var codes = true
     var notes = true
+    var passkeys = true
+}
+
+/// One passkey out of an export, already turned into the value of the
+/// entry's `passkey:` line. That value holds the private key.
+struct ExchangePasskey {
+    var value: String
+    var credentialId: Data
+    var rpId: String
 }
 
 /// What to do with a login whose entry name is already taken.
@@ -18,7 +28,7 @@ enum ImportConflict: String, CaseIterable, Identifiable {
 
 /// One login out of another password manager's export, reduced to what a
 /// pass entry holds: the password, the user name, the first address, a
-/// time-based one-time code and notes.
+/// time-based one-time code, notes and passkeys.
 struct ExchangeLogin: Identifiable {
     let id = UUID()
     var title: String
@@ -27,17 +37,20 @@ struct ExchangeLogin: Identifiable {
     var url: String
     var otpauth: String?
     var notes: String
+    var passkeys: [ExchangePasskey] = []
 
     /// The bytes of a new entry holding the chosen kinds, laid out the way
     /// the add screen writes them. With no password and a code, the code's
-    /// line comes first, which is the entry `pass otp insert` makes. Nil
-    /// when the choice leaves neither a password nor a code: an entry
-    /// needs one of the two.
+    /// line comes first, which is the entry `pass otp insert` makes. With
+    /// only a passkey the first line is empty, as it is when PassPony
+    /// saves a new passkey. Nil when the choice leaves no password, code
+    /// or passkey: an entry needs one of the three.
     func content(_ kinds: ExchangeKinds) -> Data? {
         let password = kinds.passwords ? self.password : ""
         let code = kinds.codes ? otpauth : nil
-        if password.isEmpty && code == nil { return nil }
-        let otpOnly = password.isEmpty
+        let passkeys = kinds.passkeys ? self.passkeys : []
+        if password.isEmpty && code == nil && passkeys.isEmpty { return nil }
+        let otpOnly = password.isEmpty && code != nil
         var text = (otpOnly ? code ?? "" : password) + "\n"
         if kinds.passwords {
             if !username.isEmpty { text += "username: \(username)\n" }
@@ -46,6 +59,9 @@ struct ExchangeLogin: Identifiable {
         if !otpOnly, let code { text += code + "\n" }
         var data = Data(text.utf8)
         if kinds.notes, !notes.isEmpty { data = entrySetNotes(content: data, notes: notes) }
+        for passkey in passkeys {
+            data = entryAddPasskey(content: data, value: passkey.value)
+        }
         return data
     }
 
@@ -78,6 +94,14 @@ struct ExchangeLogin: Identifiable {
         if kinds.notes, !notes.isEmpty {
             content = entrySetNotes(content: content, notes: notes)
         }
+        if kinds.passkeys {
+            // Only the ones the entry does not hold yet, by credential id.
+            var held = Set(entryPasskeys(content: content).map(\.credentialId))
+            for passkey in passkeys where !held.contains(passkey.credentialId) {
+                content = entryAddPasskey(content: content, value: passkey.value)
+                held.insert(passkey.credentialId)
+            }
+        }
         return content
     }
 }
@@ -88,8 +112,10 @@ struct ExchangeBatch: Identifiable {
     /// The exporting app's own name for itself.
     var source: String
     var logins: [ExchangeLogin]
-    /// Items with neither a password nor a one-time code.
+    /// Items with no password, one-time code or usable passkey.
     var leftOut: Int
+    /// Passkeys whose key is not one PassPony signs with (ES256).
+    var unusablePasskeys: Int
 }
 
 enum ExchangeText {
@@ -154,11 +180,12 @@ enum ExchangeText {
 @available(iOS 26.0, *)
 enum CredentialExchangeImport {
     /// Reduce an export to logins. An item's first password, first
-    /// one-time code and its notes are taken; an item with neither a
-    /// password nor a code is counted as left out.
+    /// one-time code, its notes and its passkeys are taken; an item with
+    /// none of password, code and passkey is counted as left out.
     static func batch(from data: ASExportedCredentialData) -> ExchangeBatch {
         var logins: [ExchangeLogin] = []
         var leftOut = 0
+        var unusablePasskeys = 0
         for account in data.accounts {
             for item in account.items {
                 var username = ""
@@ -166,6 +193,7 @@ enum CredentialExchangeImport {
                 var hasPassword = false
                 var otpauth: String?
                 var notes: [String] = []
+                var passkeys: [ExchangePasskey] = []
                 for credential in item.credentials {
                     switch credential {
                     case .basicAuthentication(let basic):
@@ -189,6 +217,32 @@ enum CredentialExchangeImport {
                             digits: Int(totp.digits),
                             algorithm: algorithm
                         )
+                    case .passkey(let passkey):
+                        // PassPony signs with P-256 only, so a key of any
+                        // other kind would import and then never sign in.
+                        guard (try? P256.Signing.PrivateKey(derRepresentation: passkey.key)) != nil,
+                              let value = try? passkeyFromParts(
+                                  credentialId: passkey.credentialID,
+                                  rpId: passkey.relyingPartyIdentifier,
+                                  username: ExchangeText.oneLine(passkey.userName),
+                                  userDisplayName: ExchangeText.oneLine(passkey.userDisplayName),
+                                  userHandle: passkey.userHandle,
+                                  keyPkcs8: passkey.key
+                              )
+                        else {
+                            unusablePasskeys += 1
+                            continue
+                        }
+                        if !passkeys.contains(where: { $0.credentialId == passkey.credentialID }) {
+                            passkeys.append(ExchangePasskey(
+                                value: value,
+                                credentialId: passkey.credentialID,
+                                rpId: passkey.relyingPartyIdentifier
+                            ))
+                        }
+                        if username.isEmpty, !hasPassword {
+                            username = ExchangeText.oneLine(passkey.userName)
+                        }
                     case .note(let note):
                         let text = note.content.value
                             .replacingOccurrences(of: "\r\n", with: "\n")
@@ -199,21 +253,28 @@ enum CredentialExchangeImport {
                         continue
                     }
                 }
-                if password.isEmpty && otpauth == nil {
+                if password.isEmpty && otpauth == nil && passkeys.isEmpty {
                     leftOut += 1
                     continue
                 }
+                let title = ExchangeText.oneLine(item.title)
                 logins.append(ExchangeLogin(
-                    title: ExchangeText.oneLine(item.title),
+                    title: title.isEmpty ? (passkeys.first?.rpId ?? "") : title,
                     username: username,
                     password: password,
                     url: item.scope?.urls.first?.absoluteString ?? "",
                     otpauth: otpauth,
-                    notes: notes.joined(separator: "\n")
+                    notes: notes.joined(separator: "\n"),
+                    passkeys: passkeys
                 ))
             }
         }
-        return ExchangeBatch(source: data.exporterDisplayName, logins: logins, leftOut: leftOut)
+        return ExchangeBatch(
+            source: data.exporterDisplayName,
+            logins: logins,
+            leftOut: leftOut,
+            unusablePasskeys: unusablePasskeys
+        )
     }
 }
 

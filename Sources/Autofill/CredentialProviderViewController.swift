@@ -59,6 +59,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         for credentialRequest: ASCredentialRequest
     ) {
         if let passkeyRequest = credentialRequest as? ASPasskeyCredentialRequest {
+            DevicePasskeys.trace("controller: sign in without UI asked, gate open \(UnlockGate.isOpen)")
             guard UnlockGate.isOpen else { return cancel(.userInteractionRequired) }
             // 3.0: the Secure Enclave wants the owner for a device-bound
             // passkey, and this path may not show anything. Unless this
@@ -69,8 +70,10 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             }
             switch passkeyAssertion(for: passkeyRequest) {
             case .success(let credential):
+                DevicePasskeys.trace("controller: sign in without UI answered, flags \(Self.flags(credential))")
                 extensionContext.completeAssertionRequest(using: credential)
             case .failure(let error):
+                DevicePasskeys.trace("controller: sign in without UI failed: \(String(reflecting: error))")
                 log.error("no-UI passkey failed: \(String(describing: error), privacy: .public)")
                 cancel(.userInteractionRequired)
             }
@@ -116,6 +119,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                 DevicePasskeys.trace("controller: sign in with UI, unlocked, device passkey \(self.deviceRecord(for: passkeyRequest) != nil)")
                 switch self.passkeyAssertion(for: passkeyRequest) {
                 case .success(let credential):
+                    DevicePasskeys.trace("controller: sign in with UI answering, flags \(Self.flags(credential))")
                     let expired = await self.extensionContext.completeAssertionRequest(using: credential)
                     DevicePasskeys.trace("controller: sign in answer handed over, expired: \(expired)")
                 case .failure(let error):
@@ -180,6 +184,12 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     }
 
     // MARK: Passkeys (2.0 rc3)
+
+    /// The flags byte of an answer's authenticator data, for the trail.
+    private static func flags(_ credential: ASPasskeyAssertionCredential) -> String {
+        let data = credential.authenticatorData
+        return data.count > 32 ? String(format: "%02x", data[data.startIndex + 32]) : "none"
+    }
 
     /// 3.0: the device-bound passkey a request is for, when it is one.
     private func deviceRecord(for request: ASPasskeyCredentialRequest) -> DevicePasskeys.Record? {
@@ -319,6 +329,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         let refs = (PasskeyIndex.forRpId(rpId, format: StorePaths.currentFormat) + deviceRefs)
             .filter { allowed.isEmpty || allowed.contains($0.credentialId) }
         let clientDataHash = requestParameters.clientDataHash
+        DevicePasskeys.trace("controller: picker for \(rpId), \(refs.count) passkeys, \(allowed.count) allowed")
         embed(UIHostingController(rootView: PasskeyPickerView(
             rpId: rpId,
             refs: refs,
@@ -342,9 +353,12 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
                             clientDataHash: clientDataHash
                         )
                     }
-                    _ = await self?.extensionContext.completeAssertionRequest(using: credential)
+                    DevicePasskeys.trace("controller: picker answering, device \(ref.deviceBound), flags \(Self.flags(credential))")
+                    let expired = await self?.extensionContext.completeAssertionRequest(using: credential)
+                    DevicePasskeys.trace("controller: picker answer handed over, expired: \(String(describing: expired))")
                     return nil
                 } catch {
+                    DevicePasskeys.trace("controller: picker sign in failed: \(String(reflecting: error))")
                     log.error("passkey sign-in failed: \(String(describing: error), privacy: .public)")
                     return error.ponyMessage
                 }
