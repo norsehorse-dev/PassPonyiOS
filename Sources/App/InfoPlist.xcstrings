@@ -79,43 +79,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PassPony nutzt die Kamera, um beim Einrichten eines Einmalcodes QR-Codes zu scannen."
+            "value" : "PassPony nutzt die Kamera, um QR-Codes zu scannen: für einen Einmalcode oder zum Teilen eines Eintrags."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PassPony uses the camera to scan QR codes when you set up a one-time code."
+            "value" : "PassPony uses the camera to scan QR codes, for a one-time code or to share an entry."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PassPony usa la cámara para escanear códigos QR al configurar un código de un solo uso."
+            "value" : "PassPony usa la cámara para escanear códigos QR, para un código de un solo uso o para compartir una entrada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PassPony utilise l'appareil photo pour scanner les codes QR lors de la configuration d'un code à usage unique."
+            "value" : "PassPony utilise l'appareil photo pour scanner des codes QR, pour un code à usage unique ou pour partager une entrée."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O PassPony usa a câmera para ler códigos QR ao configurar um código de uso único."
+            "value" : "O PassPony usa a câmera para escanear códigos QR, para um código de uso único ou para compartilhar uma entrada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PassPony использует камеру для сканирования QR-кодов при настройке одноразового кода."
+            "value" : "PassPony использует камеру для сканирования QR-кодов: для одноразового кода или чтобы поделиться записью."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PassPony 使用相机扫描二维码以设置一次性验证码。"
+            "value" : "PassPony 使用相机扫描二维码，用于设置一次性验证码或共享条目。"
           }
         }
       }
@@ -163,6 +163,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "面容 ID 保护对你的密码库的访问。"
+          }
+        }
+      }
+    },
+    "PassPony shared entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geteilter PassPony-Eintrag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrada compartida de PassPony"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrée PassPony partagée"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrada compartilhada do PassPony"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запись, отправленная из PassPony"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PassPony 共享条目"
           }
         }
       }

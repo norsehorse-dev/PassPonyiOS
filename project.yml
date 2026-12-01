@@ -99,7 +99,7 @@ targets:
         NSFaceIDUsageDescription: >-
           Face ID protects access to your password store.
         NSCameraUsageDescription: >-
-          PassPony uses the camera to scan QR codes when you set up a one-time code.
+          PassPony uses the camera to scan QR codes, for a one-time code or to share an entry.
         # 3.0: the activity the system launches the app with when another
         # password manager exports to it. Apple's page names it both ways,
         # so both are declared.
