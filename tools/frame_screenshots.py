@@ -9,7 +9,11 @@ pixel size to fastlane/screenshots/<locale>/, which is what deliver uploads.
 captions.json holds one block per App Store locale ("en-US", "de-DE", ...);
 a screenshot is matched to its caption by the snapshot name at the end of its
 file name ("iPhone 17 Pro Max-01Store.png" -> "01Store"). A locale without a
-caption for a screenshot falls back to en-US, with a warning.
+caption for a screenshot falls back to en-US, with a warning. An iPad capture
+uses the "<name>@iPad" caption when the locale has one ("01Store@iPad"), and
+gets a tablet frame: squarer corners, picked from the capture's shape. A
+landscape capture (the iPad set) gets a one-line caption band, so the device
+keeps most of the height.
 
 Usage: python3 tools/frame_screenshots.py   (needs Pillow: pip3 install pillow)
 Fonts: Inter Display if installed, else the system fonts; Simplified Chinese
@@ -194,7 +198,12 @@ def rounded(img, radius):
 
 def frame(shot, caption, locale):
     W, H = shot.size
-    s = W / 1320  # every measure below is for a 1320 px wide canvas
+    landscape = W > H
+    # Every measure below is for a 1320 px wide portrait canvas. A landscape
+    # canvas is scaled by its height instead, to match a portrait iPad.
+    s = H / 1760 if landscape else W / 1320
+    pad = is_pad(shot)
+    screen_radius, body_radius = (round(30 * s), round(54 * s)) if pad else (round(118 * s), round(140 * s))
     canvas = gradient(W, H).convert("RGBA")
     draw = ImageDraw.Draw(canvas)
     bold, regular = fonts_for(locale)
@@ -207,8 +216,9 @@ def frame(shot, caption, locale):
     head_step, sub_step, gap = round(112 * s), round(64 * s), round(18 * s)
     head = wrap(draw, caption["headline"], head_font, W - 2 * margin)
     sub = wrap(draw, caption.get("subline", ""), sub_font, W - 2 * margin)
-    band_top, band_h = round(130 * s), 2 * head_step + gap + 2 * sub_step
+    room = 1 if landscape else 2  # lines of headline, and of subline
     block_h = len(head) * head_step + (gap + len(sub) * sub_step if sub else 0)
+    band_top, band_h = round(130 * s), max(room * head_step + gap + room * sub_step, block_h)
     y = band_top + (band_h - block_h) // 2
     for line in head:
         lw = draw.textlength(line, font=head_font)
@@ -230,24 +240,31 @@ def frame(shot, caption, locale):
     if screen_w > max_w:
         screen_w = max_w
         screen_h = round(screen_w * H / W)
-    screen = rounded(shot.convert("RGB").resize((screen_w, screen_h), Image.LANCZOS), round(118 * s))
+    screen = rounded(shot.convert("RGB").resize((screen_w, screen_h), Image.LANCZOS), screen_radius)
     body_w, body_h = screen_w + 2 * bezel, screen_h + 2 * bezel
     body = Image.new("RGBA", (body_w, body_h), (0, 0, 0, 0))
-    ImageDraw.Draw(body).rounded_rectangle([0, 0, body_w - 1, body_h - 1], radius=round(140 * s), fill=(24, 20, 18, 255))
+    ImageDraw.Draw(body).rounded_rectangle([0, 0, body_w - 1, body_h - 1], radius=body_radius, fill=(24, 20, 18, 255))
     body.alpha_composite(screen, (bezel, bezel))
 
     x = (W - body_w) // 2
     shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle(
-        [x, top + round(24 * s), x + body_w, top + round(24 * s) + body_h], radius=round(140 * s), fill=(*INK, 150))
+        [x, top + round(24 * s), x + body_w, top + round(24 * s) + body_h], radius=body_radius, fill=(*INK, 150))
     shadow = shadow.filter(ImageFilter.GaussianBlur(round(40 * s)))
     canvas.alpha_composite(shadow)
     canvas.alpha_composite(body, (x, top))
     return canvas.convert("RGB")
 
 
-def caption_for(captions, locale, key):
+def is_pad(shot):
+    """A tablet capture: 3:4, where a phone is nearer 9:19.5."""
+    return shot.width / shot.height > 0.6
+
+
+def caption_for(captions, locale, key, pad=False):
     block = captions.get(locale, {})
+    if pad and f"{key}@iPad" in block:
+        return block[f"{key}@iPad"]
     if key in block:
         return block[key]
     if key in captions.get("en-US", {}):
@@ -266,11 +283,12 @@ def main():
         out_dir.mkdir(parents=True, exist_ok=True)
         for png in sorted(locale_dir.glob("*.png")):
             key = png.stem.rsplit("-", 1)[-1]
-            caption = caption_for(captions, locale_dir.name, key)
+            shot = Image.open(png)
+            caption = caption_for(captions, locale_dir.name, key, is_pad(shot))
             if caption is None:
                 print(f"skip {png.name}: no caption for {key!r}")
                 continue
-            framed = frame(Image.open(png), caption, locale_dir.name)
+            framed = frame(shot, caption, locale_dir.name)
             framed.save(out_dir / png.name, optimize=True)
             made += 1
             print(f"framed {locale_dir.name}/{png.name}")

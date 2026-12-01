@@ -44,7 +44,7 @@ class Locale:
         self.bold, self.regular = fonts_for(code)
 
     def shot(self, name):
-        return Image.open(next((RAW / self.code).glob(f"*-{name}.png"))).convert("RGB")
+        return Image.open(next((RAW / self.code).glob(f"iPhone*-{name}.png"))).convert("RGB")
 
 
 def phone(img, height):
@@ -153,7 +153,7 @@ def main():
         sys.exit(f"No raw screenshots at {RAW}; run `bundle exec fastlane ios screenshots` first")
     for locale_dir in sorted(p for p in RAW.iterdir() if p.is_dir()):
         code = locale_dir.name
-        missing = [n for n in ("01Store", "02Entry", "03Sync") if not any(locale_dir.glob(f"*-{n}.png"))]
+        missing = [n for n in ("01Store", "02Entry", "03Sync") if not any(locale_dir.glob(f"iPhone*-{n}.png"))]
         if missing:
             print(f"skip {code}: no raw {', '.join(missing)} yet")
             continue

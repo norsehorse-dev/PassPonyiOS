@@ -5,6 +5,10 @@
       "headline": "Your passwords, your files",
       "subline": "pass and passage stores on your iPhone"
     },
+    "01Store@iPad": {
+      "headline": "Your passwords, your files",
+      "subline": "pass and passage stores on your iPad"
+    },
     "02Entry": {
       "headline": "Logins, codes and passkeys",
       "subline": "One entry per site, filled by AutoFill"
@@ -27,6 +31,10 @@
     "01Store": {
       "headline": "Deine Passwörter gehören dir",
       "subline": "pass- und passage-Speicher fürs iPhone"
+    },
+    "01Store@iPad": {
+      "headline": "Deine Passwörter gehören dir",
+      "subline": "pass- und passage-Speicher fürs iPad"
     },
     "02Entry": {
       "headline": "Logins, Codes und Passkeys",
@@ -51,6 +59,10 @@
       "headline": "Tus contraseñas, tus archivos",
       "subline": "Almacenes de pass y passage en tu iPhone"
     },
+    "01Store@iPad": {
+      "headline": "Tus contraseñas, tus archivos",
+      "subline": "Almacenes de pass y passage en tu iPad"
+    },
     "02Entry": {
       "headline": "Contraseñas, códigos y llaves",
       "subline": "Una entrada por sitio, con Autorrelleno"
@@ -73,6 +85,10 @@
     "01Store": {
       "headline": "Vos mots de passe, à vous",
       "subline": "Coffres pass et passage sur votre iPhone"
+    },
+    "01Store@iPad": {
+      "headline": "Vos mots de passe, à vous",
+      "subline": "Coffres pass et passage sur votre iPad"
     },
     "02Entry": {
       "headline": "Comptes, codes, clés d'accès",
@@ -97,6 +113,10 @@
       "headline": "Suas senhas, seus arquivos",
       "subline": "Cofres pass e passage no seu iPhone"
     },
+    "01Store@iPad": {
+      "headline": "Suas senhas, seus arquivos",
+      "subline": "Cofres pass e passage no seu iPad"
+    },
     "02Entry": {
       "headline": "Senha, código e chave de acesso",
       "subline": "Preenchimento Automático em cada site"
@@ -120,6 +140,10 @@
       "headline": "Ваши пароли, ваши файлы",
       "subline": "Хранилища pass и passage на iPhone"
     },
+    "01Store@iPad": {
+      "headline": "Ваши пароли, ваши файлы",
+      "subline": "Хранилища pass и passage на iPad"
+    },
     "02Entry": {
       "headline": "Логины, коды и ключи доступа",
       "subline": "Одна запись на сайт, с Автозаполнением"
@@ -142,6 +166,10 @@
     "01Store": {
       "headline": "你的密码，你的文件",
       "subline": "iPhone 上的 pass 与 passage 密码库"
+    },
+    "01Store@iPad": {
+      "headline": "你的密码，你的文件",
+      "subline": "iPad 上的 pass 与 passage 密码库"
     },
     "02Entry": {
       "headline": "登录、验证码和通行密钥",

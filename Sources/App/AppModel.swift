@@ -121,6 +121,15 @@ final class AppModel: ObservableObject {
                 _ = engine
                 DeviceKeys.pinPostQuantum(store: opened, git: git)
             }
+            #if DEBUG
+            // Screenshots: on a fresh simulator the identities file was
+            // made just above, which marks the keys as not backed up again
+            // after PassPonyApp.init said they were. Say so once more, or
+            // the backup banner sits on top of the store list.
+            if ProcessInfo.processInfo.arguments.contains("-seedDemoStore") {
+                KeyBackupState.markBackedUp()
+            }
+            #endif
             refresh()
             rebuildPasskeyIndex()
             // 3.0: a folder store has no sync step to hang this on, so

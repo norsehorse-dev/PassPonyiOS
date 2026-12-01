@@ -26,13 +26,37 @@ final class SnapshotTests: XCTestCase {
         let app = XCUIApplication()
         setupSnapshot(app)
         app.launchArguments += ["-seedDemoStore"]
+        // An iPad is captured in landscape: the two columns fill a wide
+        // screen, where a tall one is mostly empty below them.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+        }
         app.launch()
+
+        // An iPad shows two columns: the list on the left, the chosen
+        // entry on the right. Folders still push in the left column, and an
+        // entry stays on the right while the left column goes back.
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let back = app.navigationBars.buttons.element(boundBy: 0)
 
         // 1. The store, folders first like `pass ls`. The sync button is
         // only hittable once nothing (an unlock prompt) covers the list.
         let web = app.staticTexts["web"]
         XCTAssertTrue(web.waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["syncButton"].isHittable, "something covers the store list")
+        if pad {
+            // Fill the right column first, so the first screenshot is not
+            // half empty: an entry with a one-time code, then back to the
+            // folders.
+            web.tap()
+            let google = app.staticTexts["google.com"]
+            XCTAssertTrue(google.waitForExistence(timeout: 10))
+            google.tap()
+            XCTAssertTrue(app.staticTexts["pony.rider"].firstMatch.waitForExistence(timeout: 10))
+            back.tap()
+            XCTAssertTrue(app.staticTexts["finance"].waitForExistence(timeout: 10))
+            sleep(2) // let the one-time code ring settle
+        }
         snapshot("01Store")
 
         // 2. An entry: password, fields, one-time code, passkey.
@@ -43,8 +67,8 @@ final class SnapshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pony"].firstMatch.waitForExistence(timeout: 10))
         sleep(2) // let the one-time code ring settle
         snapshot("02Entry")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        back.tap()
+        if !pad { back.tap() }
 
         // 3. Sync: your own git remote, HTTPS or SSH.
         let sync = app.buttons["syncButton"]

@@ -1,10 +1,11 @@
 scheme("PassPonySnapshots")
 
-# PassPony is iPhone only. The 6.9" set is the one App Store Connect
-# requires; it scales down for smaller iPhones. One run per App Store
-# locale the app is translated into.
+# The 6.9" iPhone set is the one App Store Connect requires; it scales
+# down for smaller iPhones. The 13" iPad set (3.0) does the same for every
+# iPad. One run per App Store locale the app is translated into.
 devices([
   "iPhone 17 Pro Max",
+  "iPad Pro 13-inch (M5)",
 ])
 
 languages([
