@@ -96,8 +96,13 @@ final class AppModel: ObservableObject {
             // keys and a real .gpg-id. Held back until the tour is done so
             // the onboarding import/try slides see a genuinely empty store.
             // Never into a folder: that one belongs to the person.
+            // Nor into a store that has a remote (PassPonyAndroid #20): a
+            // clone with no entries yet met every other condition, and
+            // the seeded files, written without a commit, left it unable
+            // to sync in either direction.
             if inAppStorage, format == .passage, try store.entries().isEmpty,
-               UserDefaults.standard.bool(forKey: "passpony.onboardingCompleted") {
+               UserDefaults.standard.bool(forKey: "passpony.onboardingCompleted"),
+               !Self.hasRemote(root) {
                 try seedDemoStore(store)
                 if ProcessInfo.processInfo.arguments.contains("-seedDemoStore") {
                     Self.giveDemoStoreARemote(root: root, format: format)
@@ -888,6 +893,15 @@ final class AppModel: ObservableObject {
     /// lived-in, TOTP on several so the ring shows, usernames and urls on
     /// most. Every credential is fake. DEBUG builds only, passage only,
     /// seeded once into an empty store after the tour completes.
+    /// True when the store at `root` is a git repository with a remote:
+    /// a clone, or a store that has been published. Read from git's own
+    /// config file, so it needs no open repository.
+    private static func hasRemote(_ root: URL) -> Bool {
+        let config = (try? String(contentsOf: root.appendingPathComponent(".git/config"), encoding: .utf8)) ?? ""
+        return config.split(whereSeparator: \.isNewline)
+            .contains { $0.trimmingCharacters(in: .whitespaces).hasPrefix("[remote ") }
+    }
+
     private func seedDemoStore(_ store: PassStore) throws {
         let demo: [(String, String)] = [
             ("web/github.com", "tr0ut-mantle-vivid-42\nusername: pony\nurl: github.com\notpauth://totp/GitHub:pony?secret=JBSWY3DPEHPK3PXP&issuer=GitHub\n"),
