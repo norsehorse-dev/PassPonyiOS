@@ -47,6 +47,8 @@ enum PasskeyIndex {
 
     /// Replace every line for `entryName` with what its content holds now.
     static func updateEntry(_ entryName: String, content: Data?, format: StoreFormat) {
+        // 3.0: the same call keeps the entry's websites current.
+        SiteIndex.updateEntry(entryName, content: content, format: format)
         lock.lock()
         defer { lock.unlock() }
         var refs = read(format).filter { $0.entryName != entryName }
@@ -55,6 +57,7 @@ enum PasskeyIndex {
     }
 
     static func renameEntry(from: String, to: String, format: StoreFormat) {
+        SiteIndex.renameEntry(from: from, to: to, format: format)
         lock.lock()
         defer { lock.unlock() }
         write(read(format).map { ref in
@@ -68,11 +71,16 @@ enum PasskeyIndex {
     /// now are skipped rather than failing the rebuild.
     static func rebuild(store: PassStore, backend: CryptoBackend, format: StoreFormat) {
         var refs: [Ref] = []
+        // 3.0: the websites index is rebuilt in the same pass, since each
+        // entry is only decrypted once.
+        var sites: [(host: String, entryName: String)] = []
         for entry in (try? store.entries()) ?? [] {
             guard var content = try? store.readEntry(name: entry.name, backend: backend) else { continue }
             refs += self.refs(in: content, entryName: entry.name)
+            sites += SiteIndex.hosts(in: content).map { (host: $0, entryName: entry.name) }
             content.resetBytes(in: 0..<content.count)
         }
+        SiteIndex.replace(sites, format: format)
         lock.lock()
         defer { lock.unlock() }
         write(refs, format: format)

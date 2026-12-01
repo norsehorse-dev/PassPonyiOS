@@ -374,6 +374,8 @@ struct AutofillPickerView: View {
     let onCancel: () -> Void
 
     @State private var entries: [EntryRef] = []
+    /// 3.0: each entry's websites, from the websites index.
+    @State private var sites: [String: [String]] = [:]
     @State private var search = ""
     @State private var error: String?
 
@@ -421,7 +423,12 @@ struct AutofillPickerView: View {
         let needle = search.isEmpty ? serviceHint : search
         guard !needle.isEmpty else { return visible }
         let lowered = needle.lowercased()
-        let hits = visible.filter { $0.name.lowercased().contains(lowered) }
+        // 3.0: an entry also matches when one of its websites is the site
+        // being filled, whatever the entry is called.
+        let hits = visible.filter { entry in
+            entry.name.lowercased().contains(lowered)
+                || (sites[entry.name] ?? []).contains { lowered.contains($0) || $0.contains(lowered) }
+        }
         return search.isEmpty ? hits + visible.filter { !hits.contains($0) } : hits
     }
 
@@ -432,6 +439,7 @@ struct AutofillPickerView: View {
                 format: StorePaths.currentFormat
             )
             entries = try store.entries()
+            sites = SiteIndex.all(StorePaths.currentFormat)
         } catch {
             self.error = error.ponyMessage
         }

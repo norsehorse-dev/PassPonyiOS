@@ -1,6 +1,9 @@
 // QuickType registration: mirror the entry-name index into iOS's credential
-// identity store so suggestions appear above the keyboard. Names only —
-// nothing here decrypts anything (plan §7: autofill from the name index).
+// identity store so suggestions appear above the keyboard. Nothing here
+// decrypts anything (plan §7: autofill from the name index). 3.0: an
+// entry is also offered on every site in its `url:` lines, read from the
+// websites index (SiteIndex.swift), which is filled when entries are
+// saved or the store is read after an unlock.
 
 import AuthenticationServices
 
@@ -11,17 +14,27 @@ enum AutofillIdentities {
         let store = ASCredentialIdentityStore.shared
         store.getState { state in
             guard state.isEnabled else { return } // user hasn't enabled us yet
+            let sites = SiteIndex.all(StorePaths.currentFormat)
             let identities: [ASCredentialIdentity] = entries
                 .filter { !$0.hidden }
-                .map { entry in
-                    ASPasswordCredentialIdentity(
-                        serviceIdentifier: ASCredentialServiceIdentifier(
-                            identifier: serviceHint(for: entry.name),
-                            type: .domain
-                        ),
-                        user: entry.name,
-                        recordIdentifier: entry.name
-                    )
+                .flatMap { entry -> [ASCredentialIdentity] in
+                    // The name's own guess first, then each website the
+                    // entry lists that the guess did not already cover.
+                    let hint = serviceHint(for: entry.name)
+                    var domains = [hint]
+                    for host in sites[entry.name] ?? [] where !domains.contains(host) {
+                        domains.append(host)
+                    }
+                    return domains.map { domain in
+                        ASPasswordCredentialIdentity(
+                            serviceIdentifier: ASCredentialServiceIdentifier(
+                                identifier: domain,
+                                type: .domain
+                            ),
+                            user: entry.name,
+                            recordIdentifier: entry.name
+                        )
+                    }
                 }
             // 2.0 rc3: passkeys come from the passkey index, which holds
             // only site, entry name and the credential's public ids.
