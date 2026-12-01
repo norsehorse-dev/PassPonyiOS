@@ -1,7 +1,19 @@
-PassPony 2.1
+PassPony 3.0
 
-Claves RSA: los almacenes de pass cifrados con claves RSA ahora se abren en el iPhone, y las entradas nuevas también se guardan en ellos. También funcionan las claves protegidas con frase de contraseña, las claves exportadas solo con sus subclaves y las entradas escritas por versiones recientes de GnuPG.
+Claves poscuánticas: un almacén passage nuevo usa las claves híbridas poscuánticas de age, y desde Ajustes puedes pasar a ellas un almacén que ya tengas.
 
-Diseño: un aspecto más sencillo en el naranja de PassPony, menús en lugar de controles segmentados apretados y mensajes claros cuando un almacén no se puede abrir o algo no se puede guardar.
+Claves del dispositivo: una clave opcional creada dentro del Secure Enclave. No se puede copiar, y cada uso pide Face ID, Touch ID o el código.
 
-Correcciones: elegir el formato pass (OpenPGP) antes de importar una clave ya no hace que la app se cierre inesperadamente. «Inicializar almacén» ahora muestra las claves RSA en lugar de decir que no se ha importado ninguna clave. Al añadir o editar una entrada, la pantalla ya no se cierra si falla el guardado. Se queda abierta y te explica el motivo.
+Almacenes en carpeta: guarda un almacén en una carpeta que sincronice Syncthing u otra app. No hace falta git.
+
+Compartir una entrada: el otro teléfono muestra un código de un solo uso, lo escaneas y PassPony crea un archivo que solo ese teléfono puede abrir. Funciona con PassPony para Android.
+
+Importar y exportar en iOS 26: pasa contraseñas, códigos de un solo uso, notas y llaves de acceso desde otro gestor de contraseñas o hacia él.
+
+Entradas: varios sitios web en una entrada, con Autorrelleno en cada uno. Notas secretas sin contraseña. Los campos se ocultan como la contraseña hasta que los muestras, y las entradas tienen notas.
+
+Llaves de acceso: una llave de acceso puede quedarse solo en este dispositivo. El interruptor está en Ajustes y viene desactivado.
+
+iPad: dos columnas en una ventana ancha, en cualquier orientación.
+
+Al añadir una entrada con un nombre que ya existe, ahora se pregunta antes de reemplazarla.

@@ -1,7 +1,19 @@
-PassPony 2.1
+PassPony 3.0
 
-Chaves RSA: cofres pass criptografados com chaves RSA agora abrem no iPhone, e as novas entradas também são salvas neles. Chaves protegidas por frase secreta, chaves exportadas apenas com suas subchaves e entradas gravadas por versões recentes do GnuPG também funcionam.
+Chaves pós-quânticas: um novo cofre passage usa as chaves híbridas pós-quânticas do age, e nos Ajustes você pode mover para elas um cofre que já tem.
 
-Design: um visual mais simples no laranja do PassPony, menus no lugar de controles segmentados apertados e mensagens claras quando um cofre não pode ser aberto ou algo não pode ser salvo.
+Chaves do dispositivo: uma chave opcional criada dentro do Secure Enclave. Ela não pode ser copiada, e cada uso pede Face ID, Touch ID ou o código.
 
-Correções: escolher o formato pass (OpenPGP) antes de importar uma chave não faz mais o app travar. Inicializar cofre agora lista as chaves RSA em vez de dizer que nenhuma chave foi importada. Adicionar ou editar uma entrada não fecha mais a tela quando o salvamento falha. Ela continua aberta e mostra o motivo.
+Cofres em pasta: mantenha um cofre em uma pasta que o Syncthing ou outro app sincroniza. Não precisa de git.
+
+Compartilhar uma entrada: o outro telefone mostra um código de uso único, você o escaneia e o PassPony cria um arquivo que só aquele telefone consegue abrir. Funciona com o PassPony para Android.
+
+Importar e exportar no iOS 26: leve senhas, códigos de uso único, notas e chaves de acesso de outro gerenciador de senhas ou para ele.
+
+Entradas: vários sites em uma entrada, com Preenchimento Automático em cada um. Notas secretas sem senha. Os campos ficam ocultos como a senha até você mostrá-los, e as entradas têm notas.
+
+Chaves de acesso: uma chave de acesso pode ficar só neste dispositivo. A opção está nos Ajustes e vem desativada.
+
+iPad: duas colunas em uma janela larga, em qualquer orientação.
+
+Adicionar uma entrada com um nome já usado agora pergunta antes de substituí-la.

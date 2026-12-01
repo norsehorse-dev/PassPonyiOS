@@ -1,7 +1,19 @@
-PassPony 2.1
+PassPony 3.0
 
-Clés RSA : les coffres pass chiffrés avec des clés RSA s'ouvrent désormais sur iPhone, et les nouvelles entrées y sont aussi enregistrées. Les clés protégées par une phrase secrète, les clés exportées avec leurs seules sous-clés et les entrées écrites par les versions récentes de GnuPG fonctionnent également.
+Clés post-quantiques : un nouveau coffre passage utilise les clés hybrides post-quantiques d'age, et les Réglages permettent d'y faire passer un coffre existant.
 
-Design : un aspect plus sobre dans l'orange de PassPony, des menus à la place des contrôles segmentés trop serrés et des messages clairs lorsqu'un coffre ne peut pas être ouvert ou qu'un élément ne peut pas être enregistré.
+Clés de l'appareil : une clé facultative créée dans la Secure Enclave. Elle ne peut pas être copiée, et chaque utilisation demande Face ID, Touch ID ou le code.
 
-Corrections : choisir le format pass (OpenPGP) avant d'importer une clé ne fait plus planter l'application. « Initialiser le coffre » affiche maintenant les clés RSA au lieu d'indiquer qu'aucune clé n'a été importée. L'ajout ou la modification d'une entrée ne ferme plus l'écran quand l'enregistrement échoue. Il reste ouvert et vous indique pourquoi.
+Coffres en dossier : gardez un coffre dans un dossier que Syncthing ou une autre app synchronise. Git n'est pas nécessaire.
+
+Partager une entrée : l'autre téléphone affiche un code à usage unique, vous le scannez, et PassPony crée un fichier que seul ce téléphone peut ouvrir. Fonctionne avec PassPony pour Android.
+
+Import et export sous iOS 26 : transférez mots de passe, codes à usage unique, notes et clés d'accès depuis ou vers un autre gestionnaire de mots de passe.
+
+Entrées : plusieurs sites web par entrée, avec le remplissage automatique sur chacun. Notes secrètes sans mot de passe. Les champs sont masqués comme le mot de passe jusqu'à ce que vous les affichiez, et les entrées ont des notes.
+
+Clés d'accès : une clé d'accès peut rester sur cet appareil uniquement. Le réglage se trouve dans les Réglages et est désactivé par défaut.
+
+iPad : deux colonnes dans une fenêtre large, dans toutes les orientations.
+
+L'ajout d'une entrée sous un nom déjà pris demande maintenant avant de la remplacer.

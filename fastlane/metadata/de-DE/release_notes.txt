@@ -1,7 +1,19 @@
-PassPony 2.1
+PassPony 3.0
 
-RSA-Schlüssel: pass-Speicher, die mit RSA-Schlüsseln verschlüsselt sind, lassen sich jetzt auf dem iPhone öffnen, und neue Einträge werden ebenfalls darin gespeichert. Auch passphrasengeschützte Schlüssel, Schlüssel, die nur mit ihren Unterschlüsseln exportiert wurden, und Einträge, die von aktuellen GnuPG-Versionen geschrieben wurden, funktionieren.
+Post-Quanten-Schlüssel: Ein neuer passage-Speicher nutzt die hybriden Post-Quanten-Schlüssel von age, und in den Einstellungen lässt sich ein bestehender Speicher darauf umstellen.
 
-Design: ein schlichteres Aussehen in PassPony-Orange, Menüs statt enger segmentierter Steuerelemente und klare Meldungen, wenn ein Speicher nicht geöffnet oder etwas nicht gespeichert werden kann.
+Geräteschlüssel: ein optionaler Schlüssel, der in der Secure Enclave erzeugt wird. Er lässt sich nicht kopieren, und jede Nutzung braucht Face ID, Touch ID oder den Code.
 
-Fehlerbehebungen: Wenn du vor dem Import eines Schlüssels das Format pass (OpenPGP) wählst, stürzt die App nicht mehr ab. „Speicher initialisieren“ zeigt jetzt RSA-Schlüssel an, statt zu melden, dass kein Schlüssel importiert wurde. Wenn das Speichern beim Hinzufügen oder Bearbeiten eines Eintrags fehlschlägt, wird der Bildschirm nicht mehr geschlossen. Er bleibt geöffnet und zeigt dir den Grund an.
+Ordnerspeicher: Lege einen Speicher in einen Ordner, den Syncthing oder eine andere App synchronisiert. Git ist nicht nötig.
+
+Eintrag teilen: Das andere Telefon zeigt einen einmaligen Code, du scannst ihn, und PassPony erstellt eine Datei, die nur dieses Telefon öffnen kann. Funktioniert auch mit PassPony für Android.
+
+Import und Export unter iOS 26: Passwörter, Einmalcodes, Notizen und Passkeys von einem anderen Passwortmanager übernehmen oder dorthin übertragen.
+
+Einträge: mehrere Websites pro Eintrag, mit AutoFill auf jeder. Geheime Notizen ohne Passwort. Felder sind wie das Passwort verborgen, bis du sie einblendest, und Einträge haben Notizen.
+
+Passkeys: Ein Passkey kann nur auf diesem Gerät bleiben. Der Schalter ist in den Einstellungen und standardmäßig aus.
+
+iPad: zwei Spalten in einem breiten Fenster, in jeder Ausrichtung.
+
+Beim Hinzufügen eines Eintrags unter einem vergebenen Namen wird jetzt vor dem Ersetzen gefragt.

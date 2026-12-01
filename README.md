@@ -30,6 +30,30 @@ keys, git sync. SwiftUI app over the shared Rust core (PassPonyCore).
   copied or backed up, and each use needs Face ID, Touch ID or the
   passcode. PassPony will not create one until another key can open the
   store.
+- Folder stores (3.0): keep a store in a folder you pick, so an app
+  like Syncthing can sync the encrypted files without a git remote. See
+  "Syncing with a folder" below.
+- Fields are hidden like the password, with an eye to show each one,
+  except `username`, `login`, `user`, `email` and `url`. Lines that are
+  not a field are shown and edited as notes (3.0).
+- An entry can list several websites, one `url:` line each, and
+  AutoFill suggests it on every one. An entry can also be a secret note
+  with no password (3.0).
+- Passkeys: save and use them in Safari and apps. They live in your
+  entries and sync like everything else. A passkey can instead stay on
+  this device only, behind a Settings switch that is off by default
+  (3.0).
+- Import from and export to another password manager on iOS 26 and
+  later, through the system's credential exchange (3.0): passwords,
+  one-time codes, notes and passkeys, each a choice the app remembers.
+- Share one entry with another person (3.0): their phone shows a
+  one-use receive key as a QR code, yours makes a `.passpony-entry` file
+  encrypted to it, and you send the file any way you like. The key is
+  deleted after one import or 15 minutes. Passkeys stay behind unless
+  you include them. Works between iPhone and Android and in both store
+  formats. The file does not say who made it, so the receiving phone
+  shows what it holds and asks before saving.
+- iPad (3.0): two columns on a wide window, all orientations.
 - Keys backup: an encrypted `.passpony` backup of every key on the
   device, locked with a generated recovery code (a plain age file; see
   PassPonyCore's `docs/BACKUP.md`), a plain identities export, and
