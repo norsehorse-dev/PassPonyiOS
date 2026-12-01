@@ -121,8 +121,11 @@ A passkey can instead be kept on this device only (3.0,
 Enclave and never leaves it, every use needs Face ID, Touch ID or the
 passcode, and nothing about it is written to the store, so it works with
 no store at all. It does not sync, back up or export; Settings lists
-these passkeys and can delete them. Sites see a different AAGUID for this
-kind, and its backup flags are clear.
+these passkeys and can delete them. Making one is off until it is turned
+on there, and turning it off again leaves the existing ones working.
+Sites see a different AAGUID for this kind. Its backup flags are set like
+a synced passkey's, because iOS accepts nothing else from a passkey
+provider, so a site that reads only the flags cannot tell the two apart.
 
 Phones share a passage store through its root `.age-recipients` (2.0):
 after a sync, clone or publish, PassPony adds this device's public key

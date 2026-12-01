@@ -316,7 +316,9 @@ struct SettingsView: View {
                 }
 
                 // 3.0: passkeys kept in the Secure Enclave, outside any store.
-                if DevicePasskeys.isOffered || !DevicePasskeys.all().isEmpty {
+                // Always there on hardware that can hold one, since the
+                // switch that allows them lives on that screen.
+                if DevicePasskeys.isAvailable || !DevicePasskeys.all().isEmpty {
                     Section {
                         NavigationLink {
                             DevicePasskeysView()

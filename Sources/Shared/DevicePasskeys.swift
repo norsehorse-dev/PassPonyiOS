@@ -15,8 +15,15 @@
 // passcode), enforced by the Enclave. The unlock's `LAContext` is passed
 // in, so the unlock that just happened covers the signature.
 //
-// The core builds the WebAuthn bytes, with the device-bound AAGUID and
-// both backup flags clear; the Enclave makes the ES256 signature.
+// The core builds the WebAuthn bytes, with the device-bound AAGUID. The
+// backup flags are both set although no copy of the key exists, because
+// iOS drops a provider's registration otherwise (found on a device, Nov
+// 2026). A site that reads only the flags sees a backed-up passkey; the
+// AAGUID is what says otherwise. The Enclave makes the ES256 signature.
+//
+// Making one is off until the owner turns it on in Settings
+// (PassPonyiOS #5). The switch decides nothing else: the ones that exist
+// keep signing in and stay listed until they are deleted.
 
 import AuthenticationServices
 import CryptoKit
@@ -32,9 +39,6 @@ enum DevicePasskeys {
         var created: Date
         /// The Secure Enclave's handle for the private key. Not the key.
         var key: Data
-        /// Debug experiment only (Nov 2026): this passkey was registered
-        /// with the backed-up flag forced on, so its sign-ins must match.
-        var debugBackedUp: Bool?
 
         var id: String { credentialId.base64URL }
     }
@@ -72,21 +76,8 @@ enum DevicePasskeys {
         try? FileManager.default.removeItem(at: traceFile)
     }
 
-    /// Debug experiment only: also set the backed-up flag on the next
-    /// registration, to learn whether iOS insists on it. Set from the
-    /// Save passkey sheet's debug switch.
-    static var debugForceBackedUp = false
     private static func hex(_ data: Data) -> String {
         data.map { String(format: "%02x", $0) }.joined()
-    }
-
-    /// The flags byte sits 32 bytes into the authenticator data, which in
-    /// a `none` attestation object starts at byte 30.
-    private static func settingBackedUp(_ data: Data, flagsAt index: Int) -> Data {
-        var out = data
-        guard out.count > index else { return data }
-        out[out.startIndex + index] |= 0x10
-        return out
     }
     #else
     static func trace(_ step: String) {}
@@ -94,17 +85,22 @@ enum DevicePasskeys {
 
     static var isAvailable: Bool { SecureEnclave.isAvailable }
 
-    /// Whether the app offers to make one. Debug builds only for now: iOS
-    /// accepts a provider's passkey only when it is marked backed up, and
-    /// whether to ship a device-bound passkey that says so is undecided
-    /// (PLANNING_3_0.md, rc11). Existing ones keep working either way.
-    static var isOffered: Bool {
-        #if DEBUG
-        return isAvailable
-        #else
-        return false
-        #endif
+    private static let allowNewKey = "passpony.devicePasskeys.allowNew"
+
+    private static var defaults: UserDefaults {
+        UserDefaults(suiteName: StorePaths.appGroupID) ?? .standard
     }
+
+    /// The owner's switch in Settings, off until they turn it on. Kept in
+    /// the app group so the AutoFill extension reads the same answer.
+    static var allowsNew: Bool {
+        get { defaults.bool(forKey: allowNewKey) }
+        set { defaults.set(newValue, forKey: allowNewKey) }
+    }
+
+    /// Whether the Save passkey sheet offers to make one. Only that: the
+    /// ones that exist work whatever this says.
+    static var isOffered: Bool { isAvailable && allowsNew }
 
     private static var directory: URL {
         StorePaths.container.appendingPathComponent("device-passkeys", isDirectory: true)
@@ -186,14 +182,10 @@ enum DevicePasskeys {
             y: Data(point.suffix(32)),
             userVerified: true
         )
-        var attestationObject = registration.attestationObject
-        var debugBackedUp: Bool?
+        let attestationObject = registration.attestationObject
         #if DEBUG
-        if debugForceBackedUp {
-            attestationObject = settingBackedUp(attestationObject, flagsAt: 62)
-            debugBackedUp = true
-            trace("register: debug, backed-up flag forced on")
-        }
+        // The flags byte sits 32 bytes into the authenticator data, which
+        // in a `none` attestation object starts at byte 30.
         if attestationObject.count >= 83 {
             let base = attestationObject.startIndex
             let flags = String(format: "%02x", attestationObject[base + 62])
@@ -207,8 +199,7 @@ enum DevicePasskeys {
             userName: userName,
             userHandle: userHandle,
             created: Date(),
-            key: key.dataRepresentation,
-            debugBackedUp: debugBackedUp
+            key: key.dataRepresentation
         )
         trace("register: core bytes built, attestation \(registration.attestationObject.count) bytes")
         try save(record)
@@ -241,12 +232,7 @@ enum DevicePasskeys {
             throw Failure.keyUnusable
         }
         trace("sign in: key loaded")
-        var authenticatorData = passkeyDeviceAuthenticatorData(rpId: record.rpId, userVerified: true)
-        #if DEBUG
-        if record.debugBackedUp == true {
-            authenticatorData = settingBackedUp(authenticatorData, flagsAt: 32)
-        }
-        #endif
+        let authenticatorData = passkeyDeviceAuthenticatorData(rpId: record.rpId, userVerified: true)
         let message = passkeySignedMessage(
             authenticatorData: authenticatorData,
             clientDataHash: clientDataHash

@@ -6,9 +6,19 @@ import SwiftUI
 struct DevicePasskeysView: View {
     @State private var records: [DevicePasskeys.Record] = []
     @State private var deleting: DevicePasskeys.Record?
+    @State private var allowsNew = DevicePasskeys.allowsNew
 
     var body: some View {
         List {
+            // Off until the owner turns it on, and only about new ones.
+            if DevicePasskeys.isAvailable {
+                Section {
+                    Toggle("Allow new passkeys on this device only", isOn: $allowsNew)
+                        .onChange(of: allowsNew) { _, on in DevicePasskeys.allowsNew = on }
+                } footer: {
+                    Text("When this is on, saving a passkey asks where to keep it. One kept on this device only is made in the Secure Enclave and can't be copied, synced, backed up or exported. If this device is lost or erased it is gone, so keep another way into the account. iOS requires every passkey to be marked as backed up, so a site may treat this one as an ordinary synced passkey. Turning this off does not remove the ones below.")
+                }
+            }
             Section {
                 ForEach(records) { record in
                     HStack {
@@ -36,8 +46,12 @@ struct DevicePasskeysView: View {
                         .accessibilityLabel("Delete passkey")
                     }
                 }
+            } header: {
+                if !records.isEmpty { Text("On this device") }
             } footer: {
-                if !records.isEmpty {
+                if records.isEmpty {
+                    Text("A passkey saved with “On this device only” shows up here.")
+                } else {
                     Text("These passkeys are kept in this device's Secure Enclave. They aren't in your store, so they don't sync or back up.")
                 }
             }
@@ -54,15 +68,6 @@ struct DevicePasskeysView: View {
             }
         }
         #endif
-        .overlay {
-            if records.isEmpty {
-                ContentUnavailableView(
-                    "No passkeys on this device",
-                    systemImage: "iphone",
-                    description: Text("A passkey saved with “On this device only” shows up here.")
-                )
-            }
-        }
         .navigationTitle("Passkeys on this device")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { records = DevicePasskeys.all() }

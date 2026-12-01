@@ -150,11 +150,6 @@ struct PasskeyRegistrationView: View {
 
     @State private var entryName: String
     @State private var deviceOnly = false
-    #if DEBUG
-    // Starts from what the last sheet left behind, so the switch never
-    // shows off while the setting is still on (which misled a test run).
-    @State private var debugBackedUp = DevicePasskeys.debugForceBackedUp
-    #endif
     @State private var busy = false
     @State private var error: String?
 
@@ -195,18 +190,6 @@ struct PasskeyRegistrationView: View {
                         .pickerStyle(.inline)
                         .labelsHidden()
                         .disabled(busy)
-                        #if DEBUG
-                        // Experiment only, never in a release build.
-                        if deviceOnly {
-                            Toggle(isOn: $debugBackedUp) {
-                                Text(verbatim: "Debug: backed-up flag on")
-                            }
-                            .onChange(of: debugBackedUp) { _, on in
-                                DevicePasskeys.debugForceBackedUp = on
-                            }
-
-                        }
-                        #endif
                     } header: {
                         Text("Where to keep it")
                     } footer: {
