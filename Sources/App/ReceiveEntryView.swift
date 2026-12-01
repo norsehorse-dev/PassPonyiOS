@@ -22,9 +22,10 @@ struct ReceiveEntryView: View {
                                 .interpolation(.none)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(maxWidth: 260)
+                                // As large as the screen allows: every
+                                // bit of size helps the other camera.
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
+                                .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
                                 .accessibilityLabel("QR code of the receive key")
                         }
                         Text(remaining(key))

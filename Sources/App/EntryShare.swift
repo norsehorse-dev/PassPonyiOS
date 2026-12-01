@@ -92,7 +92,10 @@ enum EntryShare {
 
     /// A pasted or scanned receive key, tidied: one age public key.
     static func recipient(from text: String) -> String? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The QR code carries the key in capitals (see qrCode); a key is
+        // the same key in either case, and lower case is how age writes it.
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = raw.hasPrefix("AGE1") && raw == raw.uppercased() ? raw.lowercased() : raw
         guard trimmed.hasPrefix("age1"), !trimmed.contains(where: \.isWhitespace), trimmed.count > 20 else {
             return nil
         }
@@ -156,11 +159,15 @@ enum EntryShare {
         }
     }
 
-    /// A QR code of `text`, sharp at any size.
+    /// A QR code of the key `text`, sharp at any size. A post-quantum key
+    /// is nearly two thousand characters, so the code is kept as coarse
+    /// as it can be: the key in capitals, which a QR code can pack a
+    /// third tighter than mixed text, and the lowest error correction,
+    /// since it is read off a screen and not off a creased label.
     static func qrCode(_ text: String) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
-        filter.message = Data(text.utf8)
-        filter.correctionLevel = "M"
+        filter.message = Data(text.uppercased().utf8)
+        filter.correctionLevel = "L"
         guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
               let image = CIContext().createCGImage(output, from: output.extent) else { return nil }
         return UIImage(cgImage: image)
