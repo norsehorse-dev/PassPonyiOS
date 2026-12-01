@@ -1,7 +1,7 @@
 import Foundation
 
 /// One summary line for either kind of one-time code: TOTP reads
-/// "Example:kevin · 6 digits · 30 s", HOTP "Example:kevin · 6 digits ·
+/// "Example:pony · 6 digits · 30 s", HOTP "Example:pony · 6 digits ·
 /// counter 4". Nil when the URI carries no code the core accepts.
 func otpSummaryLine(uri: String) -> String? {
     switch otpUriKind(uri: uri) {

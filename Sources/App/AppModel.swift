@@ -895,8 +895,8 @@ final class AppModel: ObservableObject {
             ("web/google.com", "quartz-lantern-mirth-19\nusername: pony.rider\notpauth://totp/Google:pony.rider?secret=NBSWY3DPO5XXE3DE&issuer=Google\n"),
             ("web/amazon.com", "saddle-comet-birch-88\nusername: pony@example.com\nurl: amazon.com\n"),
             ("web/netflix.com", "velvet-abacus-north-3\nusername: pony@example.com\n"),
-            ("web/reddit.com", "gable-onyx-pretzel-51\nusername: norsehorse\n"),
-            ("web/wikipedia.org", "ember-latch-copper-24\nusername: NorseHorse\n"),
+            ("web/reddit.com", "gable-onyx-pretzel-51\nusername: pony_rider\n"),
+            ("web/wikipedia.org", "ember-latch-copper-24\nusername: PonyRider\n"),
             ("mail/fastmail.com", "battery-staple-orchard-6\nusername: pony@example.com\notpauth://totp/Fastmail:pony?secret=MFRGGZDFMZTWQ2LK&issuer=Fastmail\n"),
             ("mail/proton.me", "walnut-frost-gallop-77\nusername: pony@proton.me\n"),
             ("finance/paypal.com", "cinder-maple-quill-30\nusername: pony@example.com\notpauth://totp/PayPal:pony?secret=JBSWY3DPEHPK3PXQ&issuer=PayPal\n"),
@@ -904,11 +904,11 @@ final class AppModel: ObservableObject {
             ("finance/bank.example", "hunter2-but-much-longer\nurl: bank.example\nnote: ask branch for wire limits\n"),
             ("work/vpn", "juniper-cobalt-relay-9\nusername: ppony\n"),
             ("work/vpn-2fa", "otpauth://totp/Work%20VPN:ppony?secret=JBSWY3DPEHPK3PXQ&issuer=Work%20VPN\n"),
-            ("work/slack.com", "pommel-drift-signal-64\nusername: pony@example.com\nurl: norsehorse.slack.com\n"),
+            ("work/slack.com", "pommel-drift-signal-64\nusername: pony@example.com\nurl: slack.com\n"),
             ("work/jira.example.com", "griffin-mortar-plume-28\nusername: ppony\n"),
             ("wifi/home", "pony-passphrase-9000\n"),
             ("wifi/office", "stable-gateway-4242\n"),
-            ("dev/registry.example.com", "tarpit-nimbus-octave-55\nusername: norsehorse-dev\n"),
+            ("dev/registry.example.com", "tarpit-nimbus-octave-55\nusername: pony-dev\n"),
         ]
         for (name, content) in demo {
             var bytes = Data(content.utf8)

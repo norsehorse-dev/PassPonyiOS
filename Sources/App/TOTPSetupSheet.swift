@@ -234,7 +234,7 @@ struct TOTPSetupSheet: View {
     }
 }
 
-/// "Example:kevin · 6 digits · 30 s", the summary line every OTP surface shows.
+/// "Example:pony · 6 digits · 30 s", the summary line every OTP surface shows.
 func totpSummaryLine(_ summary: TotpSummary) -> String {
     L("\(summary.label) · \(Int(summary.digits)) digits · \(Int(summary.period)) s")
 }
