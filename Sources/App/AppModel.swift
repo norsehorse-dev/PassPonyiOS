@@ -342,6 +342,66 @@ final class AppModel: ObservableObject {
         }
     }
 
+    struct ImportOutcome {
+        var added = 0
+        var replaced = 0
+        var merged = 0
+        var skipped = 0
+        var failed = 0
+    }
+
+    /// 3.0: write the logins picked from another password manager's
+    /// export, one commit each. A new name is added. A name that is taken
+    /// follows `onExisting`: left alone, replaced by `content`, or read,
+    /// passed through `merge` and saved (left alone when that changes
+    /// nothing). A failure is counted and does not stop the rest.
+    func importEntries(
+        _ items: [(name: String, content: Data, merge: (Data) -> Data)],
+        onExisting: ImportConflict
+    ) -> ImportOutcome {
+        var outcome = ImportOutcome()
+        guard let store else {
+            lastError = StoreError.NoStore.ponyMessage
+            outcome.failed = items.count
+            return outcome
+        }
+        for item in items {
+            do {
+                do {
+                    try store.addEntry(name: item.name, content: item.content, backend: engine)
+                    try? git?.commitPaths(paths: [fileName(item.name)], message: commitMessageAdd(name: item.name))
+                    PasskeyIndex.updateEntry(item.name, content: item.content, format: format)
+                    outcome.added += 1
+                } catch StoreError.EntryExists {
+                    let content: Data
+                    switch onExisting {
+                    case .skip:
+                        outcome.skipped += 1
+                        continue
+                    case .replace:
+                        content = item.content
+                    case .merge:
+                        let old = try store.readEntry(name: item.name, backend: engine)
+                        content = item.merge(old)
+                        if content == old {
+                            outcome.skipped += 1
+                            continue
+                        }
+                    }
+                    try store.writeEntry(name: item.name, content: content, backend: engine)
+                    try? git?.commitPaths(paths: [fileName(item.name)], message: commitMessageEdit(name: item.name))
+                    PasskeyIndex.updateEntry(item.name, content: content, format: format)
+                    if onExisting == .merge { outcome.merged += 1 } else { outcome.replaced += 1 }
+                }
+            } catch {
+                lastError = error.ponyMessage
+                outcome.failed += 1
+            }
+        }
+        refresh()
+        return outcome
+    }
+
     /// Import any logins Umbra handed off via the shared inbox: encrypt
     /// each into the store, commit, and clear it. Writing needs only the
     /// store's recipients (public keys), so this runs without an unlock.

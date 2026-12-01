@@ -100,6 +100,12 @@ targets:
           Face ID protects access to your password store.
         NSCameraUsageDescription: >-
           PassPony uses the camera to scan QR codes when you set up a one-time code.
+        # 3.0: the activity the system launches the app with when another
+        # password manager exports to it. Apple's page names it both ways,
+        # so both are declared.
+        NSUserActivityTypes:
+          - ASCredentialExchangeActivity
+          - ASCredentialExchangeActivityType
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         # iPad (3.0): every orientation, which iPadOS multitasking requires.
@@ -144,6 +150,11 @@ targets:
             ASCredentialProviderExtensionCapabilities:
               ProvidesPasswords: true
               ProvidesPasskeys: true
+              # 3.0: import and export through the system's credential
+              # exchange (iOS 26 and later; ignored before that).
+              SupportsCredentialExchange: true
+              SupportedCredentialExchangeVersions:
+                - "1.0"
 
   PassPonyUITests:
     type: bundle.ui-testing

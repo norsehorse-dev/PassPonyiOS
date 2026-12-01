@@ -38,6 +38,10 @@ struct RootView: View {
     /// Regular on an iPad window wide enough for two columns. An iPhone is
     /// portrait only, so it is always compact here.
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// 3.0: what another password manager's export handed over, kept
+    /// until the import sheet is closed. Shown only while unlocked.
+    @State private var exchangeBatch: ExchangeBatch?
+    @State private var exchangeError: String?
 
     var body: some View {
         Group {
@@ -105,6 +109,25 @@ struct RootView: View {
             default:
                 break
             }
+        }
+        .modifier(CredentialExchangeReceiver(
+            onBatch: { exchangeBatch = $0 },
+            onError: { exchangeError = $0 }
+        ))
+        .sheet(item: Binding(
+            get: { locked ? nil : exchangeBatch },
+            set: { if !locked { exchangeBatch = $0 } }
+        )) { batch in
+            CredentialImportView(batch: batch) { exchangeBatch = nil }
+                .environmentObject(model)
+        }
+        .alert(
+            "The import did not arrive",
+            isPresented: Binding(get: { exchangeError != nil }, set: { if !$0 { exchangeError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: exchangeError ?? "")
         }
     }
 
