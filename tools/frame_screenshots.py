@@ -10,10 +10,11 @@ captions.json holds one block per App Store locale ("en-US", "de-DE", ...);
 a screenshot is matched to its caption by the snapshot name at the end of its
 file name ("iPhone 17 Pro Max-01Store.png" -> "01Store"). A locale without a
 caption for a screenshot falls back to en-US, with a warning. An iPad capture
-uses the "<name>@iPad" caption when the locale has one ("01Store@iPad"), and
-gets a tablet frame: squarer corners, picked from the capture's shape. A
-landscape capture (the iPad set) gets a one-line caption band, so the device
-keeps most of the height.
+uses the "<name>@iPad" caption when the locale has one ("01Store@iPad"). The
+frame's corners follow the device in the file name: an iPhone, an iPad, or an
+iPhone Duo closed ("iPhone Duo outer-...") or open ("iPhone Duo inner-...").
+A landscape capture gets a one-line caption band, so the device keeps most of
+the height.
 
 Usage: python3 tools/frame_screenshots.py   (needs Pillow: pip3 install pillow)
 Fonts: Inter Display if installed, else the system fonts; Simplified Chinese
@@ -196,14 +197,30 @@ def rounded(img, radius):
     return out
 
 
-def frame(shot, caption, locale):
+# Screen corner radius and body corner radius, per 1320 px of canvas width.
+CORNERS = {"phone": (118, 140), "pad": (30, 54), "duo_outer": (84, 106), "duo_inner": (52, 76)}
+
+
+# The App Store's size for the Duo's inner display, on its side.
+DUO_INNER = (2853, 2007)
+
+
+def device_kind(name):
+    """Which device a capture's file name says it is from."""
+    if name.startswith("iPad"):
+        return "pad"
+    if "Duo" in name:
+        return "duo_inner" if "inner" in name else "duo_outer"
+    return "phone"
+
+
+def frame(shot, caption, locale, kind="phone"):
     W, H = shot.size
     landscape = W > H
     # Every measure below is for a 1320 px wide portrait canvas. A landscape
     # canvas is scaled by its height instead, to match a portrait iPad.
     s = H / 1760 if landscape else W / 1320
-    pad = is_pad(shot)
-    screen_radius, body_radius = (round(30 * s), round(54 * s)) if pad else (round(118 * s), round(140 * s))
+    screen_radius, body_radius = (round(r * s) for r in CORNERS[kind])
     canvas = gradient(W, H).convert("RGBA")
     draw = ImageDraw.Draw(canvas)
     bold, regular = fonts_for(locale)
@@ -256,11 +273,6 @@ def frame(shot, caption, locale):
     return canvas.convert("RGB")
 
 
-def is_pad(shot):
-    """A tablet capture: 3:4, where a phone is nearer 9:19.5."""
-    return shot.width / shot.height > 0.6
-
-
 def caption_for(captions, locale, key, pad=False):
     block = captions.get(locale, {})
     if pad and f"{key}@iPad" in block:
@@ -283,12 +295,19 @@ def main():
         out_dir.mkdir(parents=True, exist_ok=True)
         for png in sorted(locale_dir.glob("*.png")):
             key = png.stem.rsplit("-", 1)[-1]
-            shot = Image.open(png)
-            caption = caption_for(captions, locale_dir.name, key, is_pad(shot))
+            kind = device_kind(png.name)
+            caption = caption_for(captions, locale_dir.name, key, kind == "pad")
             if caption is None:
                 print(f"skip {png.name}: no caption for {key!r}")
                 continue
-            framed = frame(shot, caption, locale_dir.name)
+            shot = Image.open(png)
+            if kind == "duo_inner":
+                # The open Duo's capture comes back a pixel short each way;
+                # the App Store wants exactly 2853 x 2007.
+                if shot.height > shot.width:
+                    shot = shot.transpose(Image.ROTATE_270)
+                shot = shot.resize(DUO_INNER, Image.LANCZOS)
+            framed = frame(shot, caption, locale_dir.name, kind)
             framed.save(out_dir / png.name, optimize=True)
             made += 1
             print(f"framed {locale_dir.name}/{png.name}")

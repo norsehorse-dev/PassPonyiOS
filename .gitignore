@@ -12,6 +12,7 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/README.md
 fastlane/raw_screenshots/
+fastlane/raw_screenshots_duo/
 fastlane/screenshots/
 fastlane/creative_assets/
 fastlane/test_output/

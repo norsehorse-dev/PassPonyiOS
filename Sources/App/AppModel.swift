@@ -100,10 +100,15 @@ final class AppModel: ObservableObject {
             // clone with no entries yet met every other condition, and
             // the seeded files, written without a commit, left it unable
             // to sync in either direction.
-            if inAppStorage, format == .passage, try store.entries().isEmpty,
+            if inAppStorage, format == .passage,
                UserDefaults.standard.bool(forKey: "passpony.onboardingCompleted"),
                !Self.hasRemote(root) {
-                try seedDemoStore(store)
+                if try store.entries().isEmpty { try seedDemoStore(store) }
+                // Screenshots want a remote on the Sync screen. The store
+                // lives in the app group, which outlasts a reinstall, so a
+                // simulator the app was run on by hand already has demo
+                // entries and no remote: give it one here too, not only
+                // when the entries were seeded on this launch.
                 if ProcessInfo.processInfo.arguments.contains("-seedDemoStore") {
                     Self.giveDemoStoreARemote(root: root, format: format)
                     self.store = try PassStore.open(root: root.path, format: format)

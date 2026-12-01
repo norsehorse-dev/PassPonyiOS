@@ -53,6 +53,11 @@ struct EntryLink<Label: View>: View {
 }
 
 struct WideStoreView: View {
+    /// The narrowest window that gets two columns: the list's 380 points
+    /// and at least 320 for the entry. Anything slimmer keeps the single
+    /// stack, where an entry has the whole width.
+    static let minimumWidth: CGFloat = 700
+
     @EnvironmentObject var model: AppModel
     @State private var selection: String?
 

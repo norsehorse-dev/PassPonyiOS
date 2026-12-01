@@ -33,18 +33,27 @@ final class SnapshotTests: XCTestCase {
         }
         app.launch()
 
-        // An iPad shows two columns: the list on the left, the chosen
-        // entry on the right. Folders still push in the left column, and an
-        // entry stays on the right while the left column goes back.
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        let back = app.navigationBars.buttons.element(boundBy: 0)
+        // The system's back button where it has its usual identifier (an
+        // open iPhone Duo stacks its bar buttons down the side, so their
+        // place in a navigation bar is not something to count on), else
+        // the first button of the first bar.
+        func goBack() {
+            let named = app.buttons["BackButton"].firstMatch
+            if named.exists { named.tap() } else { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        }
 
         // 1. The store, folders first like `pass ls`. The sync button is
         // only hittable once nothing (an unlock prompt) covers the list.
         let web = app.staticTexts["web"]
         XCTAssertTrue(web.waitForExistence(timeout: 30))
         XCTAssertTrue(app.buttons["syncButton"].isHittable, "something covers the store list")
-        if pad {
+        // A window wide enough shows two columns (an iPad, an open iPhone
+        // Duo on its side): the list on the left, the chosen entry on the
+        // right. Folders still push in the left column, and an entry stays
+        // on the right while the left column goes back. The width is the
+        // app's own rule, WideStoreView.minimumWidth.
+        let twoColumns = app.windows.firstMatch.frame.width >= 700
+        if twoColumns {
             // Fill the right column first, so the first screenshot is not
             // half empty: an entry with a one-time code, then back to the
             // folders.
@@ -53,7 +62,7 @@ final class SnapshotTests: XCTestCase {
             XCTAssertTrue(google.waitForExistence(timeout: 10))
             google.tap()
             XCTAssertTrue(app.staticTexts["pony.rider"].firstMatch.waitForExistence(timeout: 10))
-            back.tap()
+            goBack()
             XCTAssertTrue(app.staticTexts["finance"].waitForExistence(timeout: 10))
             sleep(2) // let the one-time code ring settle
         }
@@ -67,8 +76,8 @@ final class SnapshotTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pony"].firstMatch.waitForExistence(timeout: 10))
         sleep(2) // let the one-time code ring settle
         snapshot("02Entry")
-        back.tap()
-        if !pad { back.tap() }
+        goBack()
+        if !twoColumns { goBack() }
 
         // 3. Sync: your own git remote, HTTPS or SSH.
         let sync = app.buttons["syncButton"]

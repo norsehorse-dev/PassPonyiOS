@@ -35,9 +35,14 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("passpony.onboardingCompleted") private var onboardingCompleted = false
     @State private var locked = true
-    /// Regular on an iPad window wide enough for two columns. An iPhone is
-    /// portrait only, so it is always compact here.
+    /// Regular on an iPad window, and on the inner display of an iPhone
+    /// Duo, which is regular in both directions whichever way it is held.
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// The window's width, once laid out. A regular width is not always
+    /// room for two columns (an open iPhone Duo held upright, a slim iPad
+    /// window), so the two-column layout also asks for the space itself.
+    /// The device and its orientation are never asked.
+    @State private var windowWidth: CGFloat?
     /// 3.0: what another password manager's export handed over, kept
     /// until the import sheet is closed. Shown only while unlocked.
     @State private var exchangeBatch: ExchangeBatch?
@@ -50,7 +55,7 @@ struct RootView: View {
         Group {
             if onboardingCompleted {
                 Group {
-                    if sizeClass == .regular {
+                    if sizeClass == .regular, (windowWidth ?? .infinity) >= WideStoreView.minimumWidth {
                         WideStoreView()
                     } else {
                         NavigationStack {
@@ -87,6 +92,7 @@ struct RootView: View {
         // (SettingsView's Form, StoreListView's List, OnboardingView's
         // pager).
         .environment(\.locale, model.language.isEmpty ? .autoupdatingCurrent : Locale(identifier: model.language))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
         .task {
             model.openStore()
             model.importInbox()

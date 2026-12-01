@@ -167,7 +167,10 @@ open class Snapshot: NSObject {
                 return
             }
 
-            let screenshot = XCUIScreen.main.screenshot()
+            // PassPony: an open iPhone Duo has two screens, and `main` is
+            // the folded outer one (a black image while the phone is open).
+            // Capture the screen the app's window is on.
+            let screenshot = screenShowingApp().screenshot()
             #if os(iOS) && !targetEnvironment(macCatalyst)
             let image = XCUIDevice.shared.orientation.isLandscape ?  fixLandscapeOrientation(image: screenshot.image) : screenshot.image
             #else
@@ -192,6 +195,31 @@ open class Snapshot: NSObject {
                 NSLog("Problem writing screenshot: \(name) to \(screenshotsDir)/\(simulator)-\(name).png")
                 NSLog(error.localizedDescription)
             }
+        #endif
+    }
+
+    /// The screen whose shape matches the app's window: the only screen on
+    /// most devices, the inner or the outer display on an iPhone Duo. Shapes
+    /// are compared as short side over long side, so neither the scale nor
+    /// which way up the capture comes back matters.
+    class func screenShowingApp() -> XCUIScreen {
+        #if os(iOS) && !targetEnvironment(macCatalyst)
+        let screens = XCUIScreen.screens
+        guard screens.count > 1, let window = app?.windows.firstMatch.frame.size,
+              window.width > 0, window.height > 0 else { return XCUIScreen.main }
+        func shape(_ size: CGSize) -> CGFloat { min(size.width, size.height) / max(size.width, size.height) }
+        let wanted = shape(window)
+        var best = XCUIScreen.main
+        var bestGap = CGFloat.greatestFiniteMagnitude
+        for screen in screens {
+            let size = screen.screenshot().image.size
+            guard size.width > 0, size.height > 0 else { continue }
+            let gap = abs(shape(size) - wanted)
+            if gap < bestGap { best = screen; bestGap = gap }
+        }
+        return best
+        #else
+        return XCUIScreen.main
         #endif
     }
 

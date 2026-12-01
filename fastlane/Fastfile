@@ -23,6 +23,27 @@ platform :ios do
     capture_screenshots
   end
 
+  desc "Capture the iPhone Duo's outer display. A snapshot run restarts the simulator, and a restarted Duo is folded, so this is the only display fastlane can reach; the inner one is scripts/duo_inner_screenshots.sh. Run after `screenshots`, which clears the raw folder"
+  lane :duo do
+    sh("cd .. && xcodegen generate")
+    capture_screenshots(
+      devices: ["iPhone Duo"],
+      output_directory: "./fastlane/raw_screenshots_duo/outer",
+      clear_previous_screenshots: true
+    )
+    require "fastimage"
+    copied = 0
+    Dir.glob("raw_screenshots_duo/outer/*/*.png").sort.each do |path|
+      size = FastImage.size(path)
+      UI.user_error!("#{path} is #{size.inspect}, not the outer display (1398 x 2034)") unless size == [1398, 2034]
+      locale = File.basename(File.dirname(path))
+      FileUtils.mkdir_p("raw_screenshots/#{locale}")
+      FileUtils.cp(path, "raw_screenshots/#{locale}/#{File.basename(path).sub('iPhone Duo-', 'iPhone Duo outer-')}")
+      copied += 1
+    end
+    UI.success("#{copied} outer display captures copied into fastlane/raw_screenshots")
+  end
+
   desc "Frame the raw screenshots with captions into fastlane/screenshots, and make the header and search result assets (needs Pillow: pip3 install pillow)"
   lane :frame do
     sh("cd .. && python3 tools/frame_screenshots.py")
