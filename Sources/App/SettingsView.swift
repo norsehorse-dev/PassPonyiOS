@@ -241,6 +241,14 @@ struct SettingsView: View {
                     } label: {
                         Label("Re-encrypt store…", systemImage: "arrow.triangle.2.circlepath.circle")
                     }
+                    // 3.0: the system's credential exchange, iOS 26 and later.
+                    if #available(iOS 26.0, *) {
+                        NavigationLink {
+                            CredentialExportView()
+                        } label: {
+                            Label("Export to another app…", systemImage: "square.and.arrow.up.on.square")
+                        }
+                    }
                 }
 
                 // Live in-app override, applied immediately: Text picks it

@@ -145,6 +145,32 @@ enum ExchangeText {
         return out
     }
 
+    /// The bytes of a base32 string as an otpauth link carries it: any
+    /// case, padding and spaces allowed. Nil when a character is not
+    /// base32.
+    static func base32Decode(_ text: String) -> Data? {
+        var out = Data()
+        var buffer: UInt32 = 0
+        var bits: UInt32 = 0
+        for scalar in text.uppercased().unicodeScalars {
+            if scalar == "=" || scalar == " " || scalar == "-" { continue }
+            let value: UInt32
+            switch scalar.value {
+            case 65...90: value = scalar.value - 65
+            case 50...55: value = scalar.value - 50 + 26
+            default: return nil
+            }
+            buffer = (buffer << 5) | value
+            bits += 5
+            if bits >= 8 {
+                bits -= 8
+                out.append(UInt8((buffer >> bits) & 0xff))
+                buffer &= (1 << bits) - 1
+            }
+        }
+        return out
+    }
+
     /// The otpauth link pass-otp reads. Period, digits and algorithm are
     /// written only when they differ from the usual 30, 6 and SHA1.
     static func otpauth(
