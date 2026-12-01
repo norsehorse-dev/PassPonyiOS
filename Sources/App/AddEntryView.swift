@@ -6,14 +6,29 @@ import SwiftUI
 /// `pass otp append` gives it. With no password and a code, the URI is
 /// the first line instead, which is exactly the entry `pass otp insert`
 /// creates. Same assembly as Android's `NewEntryContent`.
+///
+/// 3.0: a login can have several websites, one `url:` line each, and an
+/// entry can be a secret note with no password at all: an empty first
+/// line, which is what every pass tool expects there, then its secrets as
+/// hidden fields and its notes.
 struct AddEntryView: View {
+    private enum Kind: Hashable { case login, secret }
+
+    private struct SecretRow: Identifiable {
+        let id = UUID()
+        var label = ""
+        var value = ""
+    }
+
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
     @State private var name = ""
     @State private var password = ""
     @State private var username = ""
-    @State private var url = ""
+    @State private var websites = [WebsiteRow(text: "")]
+    @State private var kind: Kind = .login
+    @State private var secrets = [SecretRow()]
     /// 3.0: free text, saved as the plain lines under the fields.
     @State private var notes = ""
     /// The one-time code chosen in the setup sheet, held here until Save.
@@ -40,6 +55,38 @@ struct AddEntryView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
+                Section {
+                    Picker("Kind", selection: $kind) {
+                        Text("Login").tag(Kind.login)
+                        Text("Secret note").tag(Kind.secret)
+                    }
+                    .pickerStyle(.segmented)
+                } footer: {
+                    if kind == .secret {
+                        Text("For things that are not a login: a recovery phrase, backup codes, a PIN. There is no password; each secret is a hidden field.")
+                    }
+                }
+                if kind == .secret {
+                    Section {
+                        ForEach(secrets) { row in
+                            VStack(alignment: .leading) {
+                                TextField("Label (e.g. recovery phrase)", text: secretLabel(row.id))
+                                    .textInputAutocapitalization(.never)
+                                    .autocorrectionDisabled()
+                                RevealableField(title: L("Secret"), text: secretValue(row.id))
+                            }
+                        }
+                        Button {
+                            secrets.append(SecretRow())
+                        } label: {
+                            Label("Add another secret", systemImage: "plus")
+                        }
+                        .buttonStyle(.borderless)
+                    } header: {
+                        Text("Secrets")
+                    }
+                }
+                if kind == .login {
                 Section("Password") {
                     HStack {
                         SecureField("Password", text: $password)
@@ -61,10 +108,10 @@ struct AddEntryView: View {
                     TextField("username", text: $username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    TextField("url", text: $url)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
+                }
+                Section("Websites (optional)") {
+                    WebsiteRowsEditor(rows: $websites)
+                }
                 }
                 Section {
                     TextEditor(text: $notes)
@@ -76,6 +123,7 @@ struct AddEntryView: View {
                         Text("A line with a colon in it is saved as a field, not as a note.")
                     }
                 }
+                if kind == .login {
                 Section("One-time code (optional)") {
                     if let otpauth {
                         if let summary = otpSummaryLine(uri: otpauth) {
@@ -92,6 +140,7 @@ struct AddEntryView: View {
                             .buttonStyle(.borderless)
                     }
                 }
+                }
             }
             .navigationTitle("New entry")
             .navigationBarTitleDisplayMode(.inline)
@@ -102,7 +151,7 @@ struct AddEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(name.isEmpty || (password.isEmpty && otpauth == nil))
+                        .disabled(!canSave)
                 }
             }
             .alert(
@@ -137,12 +186,63 @@ struct AddEntryView: View {
         }
     }
 
+    private var hasNotes: Bool {
+        !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Label and value as they go on one line: no line breaks, and no
+    /// colon in the label, which is where a field's name ends.
+    private var secretLines: [(label: String, value: String)] {
+        secrets.compactMap { row in
+            let value = row.value.split(whereSeparator: \.isNewline).joined(separator: " ")
+                .trimmingCharacters(in: .whitespaces)
+            guard !value.isEmpty else { return nil }
+            let label = row.label.replacingOccurrences(of: ":", with: " ")
+                .split(whereSeparator: \.isNewline).joined(separator: " ")
+                .trimmingCharacters(in: .whitespaces)
+            return (label.isEmpty ? "secret" : label, value)
+        }
+    }
+
+    private var canSave: Bool {
+        guard !name.isEmpty else { return false }
+        switch kind {
+        case .login: return !password.isEmpty || otpauth != nil
+        case .secret: return !secretLines.isEmpty || hasNotes
+        }
+    }
+
+    private func secretLabel(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { secrets.first { $0.id == id }?.label ?? "" },
+            set: { value in
+                if let index = secrets.firstIndex(where: { $0.id == id }) { secrets[index].label = value }
+            }
+        )
+    }
+
+    private func secretValue(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { secrets.first { $0.id == id }?.value ?? "" },
+            set: { value in
+                if let index = secrets.firstIndex(where: { $0.id == id }) { secrets[index].value = value }
+            }
+        )
+    }
+
     private func save() {
-        let otpOnly = password.isEmpty && otpauth != nil
-        var content = (otpOnly ? otpauth ?? "" : password) + "\n"
-        if !username.isEmpty { content += "username: \(username)\n" }
-        if !url.isEmpty { content += "url: \(url)\n" }
-        if !otpOnly, let otpauth { content += otpauth + "\n" }
+        var content: String
+        if kind == .secret {
+            // No password: the first line stays empty.
+            content = "\n"
+            for line in secretLines { content += "\(line.label): \(line.value)\n" }
+        } else {
+            let otpOnly = password.isEmpty && otpauth != nil
+            content = (otpOnly ? otpauth ?? "" : password) + "\n"
+            if !username.isEmpty { content += "username: \(username)\n" }
+            for url in Websites.cleaned(websites) { content += "\(Websites.key): \(url)\n" }
+            if !otpOnly, let otpauth { content += otpauth + "\n" }
+        }
         var data = Data(content.utf8)
         if !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             data = entrySetNotes(content: data, notes: notes)

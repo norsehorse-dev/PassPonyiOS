@@ -234,6 +234,10 @@ struct EntryDetailView: View {
     @ViewBuilder
     private func passwordSection(_ content: Data) -> some View {
         let password = entryPassword(content: content)
+        // 3.0: an entry can have no password (a secret note, or one that
+        // holds only a passkey). Its first line is empty and there is
+        // nothing to show or copy.
+        if !password.isEmpty {
         Section("Password") {
             HStack {
                 Text(
@@ -257,6 +261,7 @@ struct EntryDetailView: View {
                 }
                 .buttonStyle(.borderless)
             }
+        }
         }
     }
 

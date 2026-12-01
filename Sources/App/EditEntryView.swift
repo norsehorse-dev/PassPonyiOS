@@ -91,6 +91,8 @@ struct EditEntryView: View {
     @State private var values: [String: String]
     @State private var newKey = ""
     @State private var newValue = ""
+    /// 3.0: the entry's websites, one `url:` line each.
+    @State private var websites: [WebsiteRow]
     /// 3.0: the plain lines under the fields.
     @State private var notes: String
     @State private var otpauthEdit: OtpauthEdit = .unchanged
@@ -104,6 +106,7 @@ struct EditEntryView: View {
     private let originalValues: [String: String]
     private let originalPassword: String
     private let originalNotes: String
+    private let originalWebsites: [String]
     /// The entry's code as loaded (TOTP or HOTP), as its summary line; nil
     /// when it has none.
     private let originalTotp: String?
@@ -132,7 +135,14 @@ struct EditEntryView: View {
         var seen = Set<String>()
         // Passkey lines are shown and deleted on the detail screen, never
         // edited as text: one changed byte would break the passkey.
-        self.fieldKeys = fields.map(\.key).filter { $0 != "passkey" && seen.insert($0).inserted }
+        // 3.0: websites have their own section, since there can be several.
+        self.fieldKeys = fields.map(\.key).filter {
+            $0 != "passkey" && $0 != Websites.key && seen.insert($0).inserted
+        }
+        let urls = fields.filter { $0.key == Websites.key }
+            .map { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }
+        self.originalWebsites = urls
+        _websites = State(initialValue: Websites.rows(urls))
         self.originalValues = pairs
         let pw = String(data: entryPassword(content: original), encoding: .utf8) ?? ""
         self.originalPassword = pw
@@ -201,6 +211,11 @@ struct EditEntryView: View {
                             }
                         }
                     }
+                }
+                Section {
+                    WebsiteRowsEditor(rows: $websites)
+                } header: {
+                    Text("Websites")
                 }
                 otpauthSection
                 Section {
@@ -347,6 +362,7 @@ struct EditEntryView: View {
             || fieldKeys.contains { values[$0] != originalValues[$0] }
             || (!newKey.isEmpty && !newValue.isEmpty)
             || notes != originalNotes
+            || Websites.cleaned(websites) != originalWebsites
             || otpauthChanged
     }
 
@@ -369,6 +385,10 @@ struct EditEntryView: View {
                 key: newKey.trimmingCharacters(in: .whitespaces),
                 value: newValue
             )
+        }
+        let urls = Websites.cleaned(websites)
+        if urls != originalWebsites {
+            content = entrySetFieldValues(content: content, key: Websites.key, values: urls)
         }
         if notes != originalNotes {
             content = entrySetNotes(content: content, notes: notes)
