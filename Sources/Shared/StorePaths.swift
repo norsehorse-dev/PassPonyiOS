@@ -51,6 +51,45 @@ enum StorePaths {
         }
     }
 
+    // MARK: - 3.0: device backups
+
+    private static let skipBackupKey = "passpony.store.skipDeviceBackup"
+
+    /// The owner's switch in Settings, off by default: leave the stores
+    /// in app storage and the keys (the age identities file, imported PGP
+    /// keys) out of iCloud and computer backups of this device. Until it
+    /// is on, a device backup holds both.
+    static var skipsDeviceBackup: Bool {
+        get { (UserDefaults(suiteName: appGroupID) ?? .standard).bool(forKey: skipBackupKey) }
+        set {
+            (UserDefaults(suiteName: appGroupID) ?? .standard).set(newValue, forKey: skipBackupKey)
+            applyBackupChoice()
+        }
+    }
+
+    /// Mark both app-storage stores and the keys the way the switch says.
+    /// Called when the switch changes, whenever a store is opened and
+    /// whenever the app comes back to the foreground: a clone or a
+    /// restore makes a new directory, and saving the identities file
+    /// replaces it, and a new file starts out included.
+    static func applyBackupChoice() {
+        let skip = skipsDeviceBackup
+        let items = [
+            appStorageRoot(for: .passage),
+            appStorageRoot(for: .pass),
+            container.appendingPathComponent("identities"),
+            container.appendingPathComponent("pgp-keys", isDirectory: true),
+        ]
+        for item in items {
+            var url = item
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            guard (try? url.resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup != skip else { continue }
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = skip
+            try? url.setResourceValues(values)
+        }
+    }
+
     // MARK: - 3.0: folder stores
 
     private static func folderKey(_ format: StoreFormat) -> String {

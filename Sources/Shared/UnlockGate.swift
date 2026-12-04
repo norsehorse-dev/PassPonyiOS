@@ -21,8 +21,25 @@ enum UnlockGate {
         UserDefaults(suiteName: StorePaths.appGroupID) ?? .standard
     }
 
+    private static let lockOnLeaveKey = "passpony.lockOnLeave"
+
+    /// 3.0, the owner's switch in Settings, off by default: lock as soon
+    /// as the app leaves the foreground, and ask every time AutoFill is
+    /// used, with no grace window. Kept in the app group so the AutoFill
+    /// extension reads the same answer.
+    static var locksOnLeave: Bool {
+        get { defaults.bool(forKey: lockOnLeaveKey) }
+        set { defaults.set(newValue, forKey: lockOnLeaveKey) }
+    }
+
+    /// Set by an unlock in this process and cleared by a lock. With
+    /// `locksOnLeave` an unlock elsewhere (the AutoFill extension, or the
+    /// app as seen from the extension) opens nothing here.
+    private static var unlockedInThisProcess = false
+
     /// True while a prior auth is still within the grace window.
     static var isFresh: Bool {
+        if locksOnLeave, !unlockedInThisProcess { return false }
         let last = defaults.double(forKey: lastUnlockKey)
         return last > 0 && Date().timeIntervalSince1970 - last < gracePeriod
     }
@@ -39,6 +56,7 @@ enum UnlockGate {
     static var isOpen: Bool { isFresh && !deviceKeyNeedsUnlock }
 
     static func markUnlocked() {
+        unlockedInThisProcess = true
         defaults.set(Date().timeIntervalSince1970, forKey: lastUnlockKey)
     }
 
@@ -56,6 +74,7 @@ enum UnlockGate {
 
     /// The panic-lock action and background-expiry both land here.
     static func lock() {
+        unlockedInThisProcess = false
         defaults.removeObject(forKey: lastUnlockKey)
         dropSessionContext()
     }
@@ -119,11 +138,11 @@ enum UnlockGate {
     static func authenticate(
         reason: String = L("Unlock your password store")
     ) async -> Bool {
-        if await evaluate(reason: reason, mayRetry: true) { return true }
+        if await evaluate(reason: reason, retriesLeft: 4) { return true }
         return false
     }
 
-    private static func evaluate(reason: String, mayRetry: Bool) async -> Bool {
+    private static func evaluate(reason: String, retriesLeft: Int) async -> Bool {
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
@@ -146,11 +165,17 @@ enum UnlockGate {
             let code = (error as? LAError)?.code
             DevicePasskeys.trace("unlock: refused after \(String(format: "%.2f", took)) s: \(String(reflecting: error))")
             let ownersChoice = code == .userCancel || code == .userFallback || code == .biometryLockout
-            if mayRetry, took < 1, !ownersChoice {
-                try? await Task.sleep(nanoseconds: 500_000_000)
-                DevicePasskeys.trace("unlock: asking once more")
-                return await evaluate(reason: reason, mayRetry: false)
+            // "Caller is not running foreground" (seen on a device, Dec
+            // 2026): the extension asked before its sheet was on screen.
+            // That one is worth a few tries; any other instant refusal
+            // gets one.
+            let notOnScreenYet = code == .notInteractive
+            if retriesLeft > 0, took < 1, !ownersChoice {
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                DevicePasskeys.trace("unlock: asking once more, \(retriesLeft - 1) tries left after this")
+                return await evaluate(reason: reason, retriesLeft: notOnScreenYet ? retriesLeft - 1 : 0)
             }
+            DevicePasskeys.trace("unlock: gave up")
             return false
         }
     }

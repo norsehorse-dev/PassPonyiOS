@@ -104,12 +104,21 @@ struct RootView: View {
             case .background:
                 // Restart the grace window from now while unlocked; a
                 // locked app stays locked.
-                if !locked { UnlockGate.markLeftForeground() }
-                if !UnlockGate.isOpen { locked = true }
+                if UnlockGate.locksOnLeave {
+                    // 3.0, the owner's choice: no grace window at all.
+                    UnlockGate.lock()
+                    locked = true
+                } else {
+                    if !locked { UnlockGate.markLeftForeground() }
+                    if !UnlockGate.isOpen { locked = true }
+                }
             case .active:
                 model.importInbox()
                 // 3.0: whatever syncs a folder store may have changed it.
                 Task { await model.reloadFolderStore() }
+                // 3.0: the AutoFill extension may have saved a passkey
+                // into the store while the app was away (#10).
+                model.refreshAfterReturn()
                     if locked, !UnlockGate.isOpen {
                     Task { await unlock() }
                 } else if UnlockGate.isOpen {

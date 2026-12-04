@@ -18,18 +18,82 @@ enum PasskeyVault {
         StorePaths.currentFormat == .passage ? "age" : "gpg"
     }
 
-    /// The entry a new passkey goes in: one that already holds a passkey
-    /// for the site, else an entry named after the site, else the site.
-    static func suggestedEntry(rpId: String) -> String {
+    /// The entry a new passkey goes in: the one that already holds this
+    /// account's passkey for the site (the new one takes its place), else
+    /// an entry named after the site, else the site.
+    ///
+    /// 3.0 (#10): a second account on a site is suggested an entry of its
+    /// own, `site/account`. iOS shows the entry's name for a passkey, and
+    /// the passkey index never holds account names, so two accounts in
+    /// one entry could not be told apart when signing in.
+    static func suggestedEntry(rpId: String, userHandle: Data, userName: String) -> String {
         let format = StorePaths.currentFormat
-        if let known = PasskeyIndex.forRpId(rpId, format: format).first {
-            return known.entryName
+        let known = PasskeyIndex.forRpId(rpId, format: format)
+        if let same = known.first(where: { $0.userHandle == userHandle }) {
+            return same.entryName
         }
         let names = ((try? PassStore.open(root: StorePaths.storeRoot.path, format: format))
             .flatMap { try? $0.entries() } ?? [])
             .filter { !$0.hidden }
             .map(\.name)
-        return names.first { $0 == rpId || $0.hasSuffix("/\(rpId)") } ?? rpId
+        let base = names.first { $0 == rpId || $0.hasSuffix("/\(rpId)") } ?? rpId
+        guard known.contains(where: { $0.entryName == base }) else { return base }
+        // Taken by another account's passkey.
+        let account = userName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "_")
+        var candidate = account.isEmpty ? "\(base)/2" : "\(base)/\(account)"
+        var n = 2
+        while known.contains(where: { $0.entryName == candidate }) {
+            n += 1
+            candidate = account.isEmpty ? "\(base)/\(n)" : "\(base)/\(account) \(n)"
+        }
+        return candidate
+    }
+
+    /// WebAuthn: an authenticator holds one passkey per site and account,
+    /// and a new one for the same account takes the old one's place. Take
+    /// this account's passkeys for the site out of every entry but
+    /// `keeping`, whose content the caller is rewriting anyway (#10).
+    private static func removeOlder(
+        rpId: String,
+        userHandle: Data,
+        keeping entryName: String,
+        store: PassStore,
+        backend: CryptoBackend,
+        root: String,
+        format: StoreFormat
+    ) {
+        let older = PasskeyIndex.forRpId(rpId, format: format)
+            .filter { $0.userHandle == userHandle && $0.entryName != entryName }
+        for name in Set(older.map(\.entryName)) {
+            guard var content = try? store.readEntry(name: name, backend: backend) else { continue }
+            defer { content.resetBytes(in: 0..<content.count) }
+            var trimmed = content
+            for ref in older where ref.entryName == name {
+                trimmed = entryRemovePasskey(content: trimmed, credentialId: ref.credentialId)
+            }
+            defer { trimmed.resetBytes(in: 0..<trimmed.count) }
+            guard (try? store.writeEntry(name: name, content: trimmed, backend: backend)) != nil else { continue }
+            if StorePaths.location(for: format) == .appStorage, let git = try? GitSync.open(root: root) {
+                try? git.commitPaths(
+                    paths: ["\(name).\(fileExtension)"],
+                    message: commitMessagePasskeyRemove(name: name)
+                )
+            }
+            PasskeyIndex.updateEntry(name, content: trimmed, format: format)
+        }
+        if !older.isEmpty {
+            ASCredentialIdentityStore.shared.removeCredentialIdentities(older.map { ref in
+                ASPasskeyCredentialIdentity(
+                    relyingPartyIdentifier: ref.rpId,
+                    userName: ref.entryName,
+                    credentialID: ref.credentialId,
+                    userHandle: ref.userHandle,
+                    recordIdentifier: ref.entryName
+                )
+            })
+        }
     }
 
     /// Make the key, add the passkey to `entryName` (creating the entry when
@@ -65,6 +129,13 @@ enum PasskeyVault {
             ? try store.readEntry(name: entryName, backend: backend)
             : Data()
         defer { existing.resetBytes(in: 0..<existing.count) }
+        // One passkey per site and account: an older one for this account
+        // in this entry goes, and so do the ones in other entries, below.
+        var stale: [Data] = []
+        for old in entryPasskeys(content: existing) where old.rpId == rpId && old.userHandle == userHandle {
+            stale.append(old.credentialId)
+            existing = entryRemovePasskey(content: existing, credentialId: old.credentialId)
+        }
         var content = entryAddPasskey(content: existing, value: registration.value)
         defer { content.resetBytes(in: 0..<content.count) }
         try store.writeEntry(name: entryName, content: content, backend: backend)
@@ -75,7 +146,22 @@ enum PasskeyVault {
                 message: commitMessagePasskeyAdd(name: entryName)
             )
         }
+        removeOlder(
+            rpId: rpId, userHandle: userHandle, keeping: entryName,
+            store: store, backend: backend, root: root, format: format
+        )
         PasskeyIndex.updateEntry(entryName, content: content, format: format)
+        if !stale.isEmpty {
+            ASCredentialIdentityStore.shared.removeCredentialIdentities(stale.map { id in
+                ASPasskeyCredentialIdentity(
+                    relyingPartyIdentifier: rpId,
+                    userName: entryName,
+                    credentialID: id,
+                    userHandle: userHandle,
+                    recordIdentifier: entryName
+                )
+            })
+        }
         ASCredentialIdentityStore.shared.saveCredentialIdentities([
             ASPasskeyCredentialIdentity(
                 relyingPartyIdentifier: rpId,

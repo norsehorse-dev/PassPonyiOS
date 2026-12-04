@@ -7,6 +7,8 @@ struct DevicePasskeysView: View {
     @State private var records: [DevicePasskeys.Record] = []
     @State private var deleting: DevicePasskeys.Record?
     @State private var allowsNew = DevicePasskeys.allowsNew
+    @State private var alwaysAsks = DevicePasskeys.alwaysAsks
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         List {
@@ -17,6 +19,15 @@ struct DevicePasskeysView: View {
                         .onChange(of: allowsNew) { _, on in DevicePasskeys.allowsNew = on }
                 } footer: {
                     Text("When this is on, saving a passkey asks where to keep it. One kept on this device only is made in the Secure Enclave and can't be copied, synced, backed up or exported. If this device is lost or erased it is gone, so keep another way into the account. iOS requires every passkey to be marked as backed up, so a site may treat this one as an ordinary synced passkey. Turning this off does not remove the ones below.")
+                }
+            }
+            // 3.0 (#10): for those who want the unlock window ignored.
+            if DevicePasskeys.isAvailable {
+                Section {
+                    Toggle("Ask every time one is used", isOn: $alwaysAsks)
+                        .onChange(of: alwaysAsks) { _, on in DevicePasskeys.alwaysAsks = on }
+                } footer: {
+                    Text("Normally unlocking PassPony covers the next few minutes. With this on, making or using a passkey kept on this device asks for Face ID, Touch ID or the passcode every time.")
                 }
             }
             Section {
@@ -71,6 +82,10 @@ struct DevicePasskeysView: View {
         .navigationTitle("Passkeys on this device")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { records = DevicePasskeys.all() }
+        // One made in Safari while this screen was open shows on return (#10).
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { records = DevicePasskeys.all() }
+        }
         .confirmationDialog(
             "Delete this passkey?",
             isPresented: Binding(

@@ -25,6 +25,8 @@ struct SettingsView: View {
     @State private var recoveryKey = ""
     @State private var agePresent = false
     @State private var pickingFolder = false
+    @State private var locksOnLeave = UnlockGate.locksOnLeave
+    @State private var skipsDeviceBackup = StorePaths.skipsDeviceBackup
 
     var body: some View {
         NavigationStack {
@@ -197,6 +199,20 @@ struct SettingsView: View {
                     }
                 }
 
+                // 3.0 (#10): no grace window, for those who want none.
+                Section {
+                    Toggle("Lock when leaving the app", isOn: $locksOnLeave)
+                        .onChange(of: locksOnLeave) { _, on in
+                            UnlockGate.locksOnLeave = on
+                            // Whoever flips this is inside the unlocked app.
+                            if on { UnlockGate.markUnlocked() }
+                        }
+                } header: {
+                    Text("Lock")
+                } footer: {
+                    Text("PassPony normally stays unlocked for \(Int(UnlockGate.gracePeriod / 60)) minutes after you leave it, and AutoFill shares that time. With this on, it locks as soon as you leave, and AutoFill asks every time.")
+                }
+
                 Section {
                     NavigationLink {
                         BackupView()
@@ -212,8 +228,14 @@ struct SettingsView: View {
                             Image(systemName: "externaldrive")
                         }
                     }
+                    // 3.0 (#10): the keys are in a device backup whatever
+                    // the store is; the store only when it is in app storage.
+                    Toggle("Keep the store and keys out of device backups", isOn: $skipsDeviceBackup)
+                        .onChange(of: skipsDeviceBackup) { _, on in StorePaths.skipsDeviceBackup = on }
                 } header: {
                     Text("Backup")
+                } footer: {
+                    Text("An iCloud or computer backup of this device includes your store and your keys. Only a device key and passkeys kept in the Secure Enclave stay out. Turn this on to leave the store and keys out too. Your git remote or folder and your key backup file are then the only other copies, so make sure you have them.")
                 }
 
                 Section {

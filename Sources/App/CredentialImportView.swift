@@ -29,6 +29,8 @@ struct CredentialImportView: View {
     @State private var working = false
     @State private var done = 0
     @State private var total = 0
+    /// What the last import did, shown once in an alert (#10).
+    @State private var finished: String?
 
     private var kinds: ExchangeKinds {
         ExchangeKinds(passwords: wantPasswords, codes: wantCodes, notes: wantNotes, passkeys: wantPasskeys)
@@ -163,6 +165,19 @@ struct CredentialImportView: View {
             }
         }
         .interactiveDismissDisabled()
+        .alert(
+            "Import finished",
+            isPresented: Binding(get: { finished != nil }, set: { if !$0 { finished = nil } })
+        ) {
+            Button("OK") {
+                finished = nil
+                // Nothing left to import: back to the store, which now
+                // lists what came in.
+                if rows.isEmpty { onClose() }
+            }
+        } message: {
+            Text(verbatim: finished ?? "")
+        }
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -260,8 +275,12 @@ struct CredentialImportView: View {
             let result = await model.importEntries(items, onExisting: conflict) { done = $0 + 1 }
             let written = Set(ready.map(\.id))
             rows.removeAll { written.contains($0.id) }
-            message = summary(result)
+            let text = summary(result)
+            message = text
             working = false
+            model.refresh()
+            model.rebuildPasskeyIndex()
+            finished = text
         }
     }
 

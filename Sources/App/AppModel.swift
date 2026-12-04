@@ -137,6 +137,7 @@ final class AppModel: ObservableObject {
             #endif
             refresh()
             rebuildPasskeyIndex()
+            StorePaths.applyBackupChoice()
             // 3.0: a folder store has no sync step to hang this on, so
             // this phone lists its key, and looks for keys other devices
             // added, whenever the store is opened.
@@ -162,6 +163,21 @@ final class AppModel: ObservableObject {
         if folderLost { return }
         rebuildPasskeyIndex()
         if format == .passage { await joinRecipients() }
+    }
+
+    /// 3.0: back in the foreground with a store in app storage. The
+    /// AutoFill extension writes there too (a new passkey, #10), so read
+    /// the entry list again. A folder store has `reloadFolderStore`.
+    ///
+    /// Only the list, and only when it changed. `refresh` also replaces
+    /// every identity iOS holds for AutoFill, and doing that on each
+    /// return left a moment in which a sign-in right afterwards found no
+    /// passkey. The extension registers what it saves by itself.
+    func refreshAfterReturn() {
+        StorePaths.applyBackupChoice()
+        guard storeLocation == .appStorage, let store else { return }
+        guard let now = try? store.entries(), now != entries else { return }
+        entries = now
     }
 
     /// 3.0: the entry this one is a sync tool's conflict copy of, or nil.

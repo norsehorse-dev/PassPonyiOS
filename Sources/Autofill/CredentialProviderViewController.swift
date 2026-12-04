@@ -60,11 +60,14 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
     ) {
         if let passkeyRequest = credentialRequest as? ASPasskeyCredentialRequest {
             DevicePasskeys.trace("controller: sign in without UI asked, gate open \(UnlockGate.isOpen)")
-            guard UnlockGate.isOpen else { return cancel(.userInteractionRequired) }
+            // 3.0: with "lock when leaving" on, every use asks.
+            guard UnlockGate.isOpen, !UnlockGate.locksOnLeave else { return cancel(.userInteractionRequired) }
             // 3.0: the Secure Enclave wants the owner for a device-bound
             // passkey, and this path may not show anything. Unless this
             // process has already authenticated, go to the path that can.
-            if deviceRecord(for: passkeyRequest) != nil, !UnlockGate.hasEvaluatedContext {
+            // The same when the owner asked to be asked every time (#10).
+            if deviceRecord(for: passkeyRequest) != nil,
+               !UnlockGate.hasEvaluatedContext || DevicePasskeys.alwaysAsks {
                 DevicePasskeys.trace("controller: sign in without UI, handing over to the UI path")
                 return cancel(.userInteractionRequired)
             }
@@ -79,7 +82,7 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
             }
             return
         }
-        guard UnlockGate.isOpen else {
+        guard UnlockGate.isOpen, !UnlockGate.locksOnLeave else {
             log.info("no-UI fill: unlock window lapsed, escalating to UI")
             return cancel(.userInteractionRequired)
         }
@@ -243,22 +246,30 @@ final class CredentialProviderViewController: ASCredentialProviderViewController
         // registered"; the site shows its own message for that.
         let known = PasskeyIndex.forRpId(rpId, format: StorePaths.currentFormat).map(\.credentialId)
             + DevicePasskeys.forRpId(rpId).map(\.credentialId)
+        DevicePasskeys.trace("controller: registration asked, site excludes \(request.excludedCredentials?.count ?? 0), \(known.count) known here")
         if let excluded = request.excludedCredentials,
            excluded.contains(where: { ex in known.contains(ex.credentialID) }) {
+            DevicePasskeys.trace("controller: one of ours is on the site's exclude list, refusing")
             return cancel(.matchedExcludedCredential)
         }
         let clientDataHash = request.clientDataHash
         let userHandle = identity.userHandle
         let userName = identity.userName
+        let suggested = PasskeyVault.suggestedEntry(rpId: rpId, userHandle: userHandle, userName: userName)
+        DevicePasskeys.trace("controller: build 3 save sheet, suggests \(suggested), \(known.count) known for the site, handle \(userHandle.count) bytes \(userHandle.base64URL.suffix(10))")
         let showSheet = { [weak self] in
             guard let self else { return }
             self.embed(UIHostingController(rootView: PasskeyRegistrationView(
             rpId: rpId,
             userName: userName,
-            suggested: PasskeyVault.suggestedEntry(rpId: rpId),
+            suggested: suggested,
             onSave: { [weak self] entryName in
                 DevicePasskeys.trace("controller: Save tapped, device only \(entryName == nil), gate open \(UnlockGate.isOpen)")
-                if !UnlockGate.isOpen {
+                // Ask when locked, when every use asks ("lock when
+                // leaving"), and for a device-bound passkey whose owner
+                // asked to be asked every time (#10).
+                if !UnlockGate.isOpen || UnlockGate.locksOnLeave
+                    || (entryName == nil && DevicePasskeys.alwaysAsks) {
                     guard await UnlockGate.authenticate(reason: L("Unlock PassPony to use your passkey")) else {
                         return L("PassPony needs to be unlocked to save the passkey.")
                     }

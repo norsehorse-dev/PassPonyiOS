@@ -98,6 +98,16 @@ enum DevicePasskeys {
         set { defaults.set(newValue, forKey: allowNewKey) }
     }
 
+    private static let alwaysAskKey = "passpony.devicePasskeys.alwaysAsk"
+
+    /// The owner's switch in Settings, off by default: Face ID, Touch ID
+    /// or the passcode for every use of a device-bound passkey, even
+    /// right after PassPony was unlocked.
+    static var alwaysAsks: Bool {
+        get { defaults.bool(forKey: alwaysAskKey) }
+        set { defaults.set(newValue, forKey: alwaysAskKey) }
+    }
+
     /// Whether the Save passkey sheet offers to make one. Only that: the
     /// ones that exist work whatever this says.
     static var isOffered: Bool { isAvailable && allowsNew }
@@ -202,8 +212,15 @@ enum DevicePasskeys {
             key: key.dataRepresentation
         )
         trace("register: core bytes built, attestation \(registration.attestationObject.count) bytes")
+        // WebAuthn: one passkey per site and account on an authenticator.
+        // A new one for the same account takes the old one's place (#10).
+        let replaced = forRpId(rpId).filter { $0.userHandle == userHandle }
         try save(record)
         trace("register: file saved")
+        for old in replaced where old.credentialId != record.credentialId {
+            delete(old)
+            trace("register: replaced an older passkey for the same account")
+        }
         ASCredentialIdentityStore.shared.saveCredentialIdentities([identity(for: record)])
         trace("register: identity handed to iOS")
         return ASPasskeyRegistrationCredential(
