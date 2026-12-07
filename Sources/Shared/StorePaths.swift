@@ -79,7 +79,7 @@ enum StorePaths {
             appStorageRoot(for: .pass),
             container.appendingPathComponent("identities"),
             container.appendingPathComponent("pgp-keys", isDirectory: true),
-        ]
+        ] + metadataFiles
         for item in items {
             var url = item
             guard FileManager.default.fileExists(atPath: url.path) else { continue }
@@ -87,6 +87,41 @@ enum StorePaths {
             var values = URLResourceValues()
             values.isExcludedFromBackup = skip
             try? url.setResourceValues(values)
+        }
+        protectMetadata()
+    }
+
+    /// The passkey and website indexes (#10): they name sites and hold
+    /// passkey ids, so the backup switch covers them too.
+    private static var metadataFiles: [URL] {
+        ["passkeys-passage.idx", "passkeys-pass.idx", "sites-passage.idx", "sites-pass.idx"]
+            .map { container.appendingPathComponent($0) }
+    }
+
+    /// One file, right after it was written: with the switch on, a file
+    /// that replaced another starts out in backups again. With the switch
+    /// off there is nothing to do, a new file is included already.
+    static func applyBackupChoice(to file: URL) {
+        guard skipsDeviceBackup else { return }
+        var url = file
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+
+    /// Files written by a build before 3.0 build 5 were readable from the
+    /// first unlock after a restart until the next restart. New writes
+    /// ask for full protection (unreadable while the device is locked);
+    /// this brings the ones already on disk up to the same.
+    private static func protectMetadata() {
+        let records = (try? FileManager.default.contentsOfDirectory(
+            at: container.appendingPathComponent("device-passkeys", isDirectory: true),
+            includingPropertiesForKeys: nil
+        ))?.filter { $0.pathExtension == "json" } ?? []
+        for url in metadataFiles + records where FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.setAttributes(
+                [.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path
+            )
         }
     }
 

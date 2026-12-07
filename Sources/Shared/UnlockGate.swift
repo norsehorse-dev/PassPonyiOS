@@ -41,7 +41,23 @@ enum UnlockGate {
     static var isFresh: Bool {
         if locksOnLeave, !unlockedInThisProcess { return false }
         let last = defaults.double(forKey: lastUnlockKey)
-        return last > 0 && Date().timeIntervalSince1970 - last < gracePeriod
+        // A stamp in the future means the clock was set back; without the
+        // lower bound that kept the window open for as long as the clock
+        // stayed behind (#10).
+        let elapsed = Date().timeIntervalSince1970 - last
+        return last > 0 && elapsed >= 0 && elapsed < gracePeriod
+    }
+
+    /// Whether this device can check who is holding it. False on a device
+    /// with no passcode: PassPony still opens there, since there is
+    /// nothing to ask for, but a passkey is then used without the
+    /// user-verified flag, because nobody was verified (#10).
+    static var verifiesOwner: Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+        #endif
     }
 
     /// 3.0: a device key cannot be used until this process has
@@ -146,8 +162,20 @@ enum UnlockGate {
         let context = LAContext()
         var error: NSError?
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            #if targetEnvironment(simulator)
             markUnlocked()
             return true
+            #else
+            // No passcode on this device: there is nothing to ask for, so
+            // the store opens (the owner's choice, see `verifiesOwner`).
+            // Anything else that stops the check fails closed (#10).
+            if error?.code == LAError.Code.passcodeNotSet.rawValue {
+                markUnlocked()
+                return true
+            }
+            DevicePasskeys.trace("unlock: cannot evaluate: \(String(reflecting: error))")
+            return false
+            #endif
         }
         let started = Date()
         do {
@@ -164,7 +192,14 @@ enum UnlockGate {
             let took = Date().timeIntervalSince(started)
             let code = (error as? LAError)?.code
             DevicePasskeys.trace("unlock: refused after \(String(format: "%.2f", took)) s: \(String(reflecting: error))")
-            let ownersChoice = code == .userCancel || code == .userFallback || code == .biometryLockout
+            // Never asked twice: the owner's own answer, and refusals the
+            // system makes on purpose or that cannot change in half a second.
+            let noRetry: Set<LAError.Code> = [
+                .userCancel, .userFallback, .biometryLockout,
+                .systemCancel, .appCancel, .invalidContext,
+                .passcodeNotSet, .biometryNotAvailable, .biometryNotEnrolled,
+            ]
+            let ownersChoice = code.map(noRetry.contains) ?? false
             // "Caller is not running foreground" (seen on a device, Dec
             // 2026): the extension asked before its sheet was on screen.
             // That one is worth a few tries; any other instant refusal

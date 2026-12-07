@@ -31,6 +31,15 @@ enum PasskeyIndex {
         )
     }
 
+    /// False when the file is there but can't be read, which is what a
+    /// locked device looks like now that the file is fully protected.
+    /// `read` gives an empty list then, and an empty list must not be
+    /// taken for "no passkeys" and handed to iOS.
+    static func isReadable(_ format: StoreFormat) -> Bool {
+        !FileManager.default.fileExists(atPath: url(format).path)
+            || (try? Data(contentsOf: url(format))) != nil
+    }
+
     static func exists(_ format: StoreFormat) -> Bool {
         FileManager.default.fileExists(atPath: url(format).path)
     }
@@ -124,7 +133,9 @@ enum PasskeyIndex {
         let text = seen.map {
             "\(clean($0.rpId))\t\(clean($0.entryName))\t\($0.credentialId.base64URL)\t\($0.userHandle.base64URL)\n"
         }.joined()
-        try? Data(text.utf8).write(to: url(format), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try? Data(text.utf8).write(to: url(format), options: [.atomic, .completeFileProtection])
+        // A replaced file starts out in device backups again.
+        StorePaths.applyBackupChoice(to: url(format))
     }
 }
 

@@ -121,6 +121,17 @@ enum DevicePasskeys {
         return directory.appendingPathComponent("\(hex).json")
     }
 
+    /// False when there are records but they can't be read, which is a
+    /// locked device now that they are fully protected. `all` is empty
+    /// then, and that must not be taken for "none" (#10).
+    static var isReadable: Bool {
+        let files = ((try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        )) ?? []).filter { $0.pathExtension == "json" }
+        guard let first = files.first else { return true }
+        return (try? Data(contentsOf: first)) != nil
+    }
+
     /// Every device-bound passkey, by site, then oldest first.
     static func all() -> [Record] {
         let files = (try? FileManager.default.contentsOfDirectory(
@@ -288,7 +299,7 @@ enum DevicePasskeys {
         let url = file(record.credentialId)
         try JSONEncoder().encode(record).write(
             to: url,
-            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+            options: [.atomic, .completeFileProtection]
         )
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
     }

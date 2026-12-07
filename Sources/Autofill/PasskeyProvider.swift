@@ -122,7 +122,7 @@ enum PasskeyVault {
             keyPkcs8: pkcs8,
             x: Data(point.prefix(32)),
             y: Data(point.suffix(32)),
-            userVerified: true
+            userVerified: UnlockGate.verifiesOwner
         )
 
         var existing = store.hasEntry(name: entryName)
@@ -197,7 +197,7 @@ enum PasskeyVault {
         else {
             throw ASExtensionError(.credentialIdentityNotFound)
         }
-        let assertion = try passkeyAssert(value: passkey.value, userVerified: true)
+        let assertion = try passkeyAssert(value: passkey.value, userVerified: UnlockGate.verifiesOwner)
         var pkcs8 = assertion.keyPkcs8
         defer { pkcs8.resetBytes(in: 0..<pkcs8.count) }
         let key = try P256.Signing.PrivateKey(derRepresentation: pkcs8)

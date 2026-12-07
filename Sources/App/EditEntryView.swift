@@ -76,6 +76,16 @@ enum OtpauthEdit: Equatable {
 /// line. The URI the setup sheet produces is held here, in view state,
 /// until Save; it never reaches navigation or persisted state.
 struct EditEntryView: View {
+    private struct NewField: Identifiable {
+        let id = UUID()
+        var key = ""
+        var value = ""
+        var cleanKey: String {
+            key.replacingOccurrences(of: ":", with: " ").trimmingCharacters(in: .whitespaces)
+        }
+        var isReady: Bool { !cleanKey.isEmpty && !value.isEmpty }
+    }
+
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
@@ -89,8 +99,8 @@ struct EditEntryView: View {
 
     @State private var password: String
     @State private var values: [String: String]
-    @State private var newKey = ""
-    @State private var newValue = ""
+    /// 3.0 (#7): any number of new fields in one go.
+    @State private var newFields = [NewField()]
     /// 3.0: the entry's websites, one `url:` line each.
     @State private var websites: [WebsiteRow]
     /// 3.0: the plain lines under the fields.
@@ -201,13 +211,20 @@ struct EditEntryView: View {
                                 get: { values[key] ?? "" },
                                 set: { values[key] = $0 }
                             )
-                            if FieldVisibility.isPlain(key) {
-                                TextField(key, text: value)
-                                    .textInputAutocapitalization(.never)
-                                    .autocorrectionDisabled()
-                            } else {
-                                // 3.0: hidden like the password until asked for.
-                                RevealableField(title: key, text: value)
+                            // The name stays in view: as a placeholder
+                            // it vanished as soon as there was a value (#7).
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: key)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                if FieldVisibility.isPlain(key) {
+                                    TextField(key, text: value)
+                                        .textInputAutocapitalization(.never)
+                                        .autocorrectionDisabled()
+                                } else {
+                                    // 3.0: hidden like the password until asked for.
+                                    RevealableField(title: key, text: value)
+                                }
                             }
                         }
                     }
@@ -219,12 +236,22 @@ struct EditEntryView: View {
                 }
                 otpauthSection
                 Section {
-                    TextField("key", text: $newKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("value", text: $newValue)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
+                    ForEach($newFields) { $field in
+                        VStack(alignment: .leading) {
+                            TextField("key", text: $field.key)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            TextField("value", text: $field.value)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                    }
+                    Button {
+                        newFields.append(NewField())
+                    } label: {
+                        Label("Add another field", systemImage: "plus")
+                    }
+                    .buttonStyle(.borderless)
                 } header: {
                     Text("Add field")
                 } footer: {
@@ -360,7 +387,7 @@ struct EditEntryView: View {
     private var hasChanges: Bool {
         password != originalPassword
             || fieldKeys.contains { values[$0] != originalValues[$0] }
-            || (!newKey.isEmpty && !newValue.isEmpty)
+            || newFields.contains(where: \.isReady)
             || notes != originalNotes
             || Websites.cleaned(websites) != originalWebsites
             || otpauthChanged
@@ -379,12 +406,8 @@ struct EditEntryView: View {
         for key in fieldKeys where values[key] != originalValues[key] {
             content = entrySetField(content: content, key: key, value: values[key] ?? "")
         }
-        if !newKey.isEmpty && !newValue.isEmpty {
-            content = entrySetField(
-                content: content,
-                key: newKey.trimmingCharacters(in: .whitespaces),
-                value: newValue
-            )
+        for field in newFields where field.isReady {
+            content = entrySetField(content: content, key: field.cleanKey, value: field.value)
         }
         let urls = Websites.cleaned(websites)
         if urls != originalWebsites {

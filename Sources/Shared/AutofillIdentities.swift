@@ -14,6 +14,11 @@ enum AutofillIdentities {
         let store = ASCredentialIdentityStore.shared
         store.getState { state in
             guard state.isEnabled else { return } // user hasn't enabled us yet
+            // The indexes are unreadable while the device is locked, and
+            // read as empty then. Replacing the list from that would drop
+            // every site and passkey iOS knows for PassPony (#10).
+            let format = StorePaths.currentFormat
+            guard PasskeyIndex.isReadable(format), SiteIndex.isReadable(format), DevicePasskeys.isReadable else { return }
             let sites = SiteIndex.all(StorePaths.currentFormat)
             let identities: [ASCredentialIdentity] = entries
                 .filter { !$0.hidden }

@@ -43,6 +43,13 @@ enum SiteIndex {
             .filter { seen.insert($0).inserted }
     }
 
+    /// False when the file is there but can't be read (a locked device).
+    /// See `PasskeyIndex.isReadable`.
+    static func isReadable(_ format: StoreFormat) -> Bool {
+        !FileManager.default.fileExists(atPath: url(format).path)
+            || (try? Data(contentsOf: url(format))) != nil
+    }
+
     /// Every entry's sites, by entry name.
     static func all(_ format: StoreFormat) -> [String: [String]] {
         lock.lock()
@@ -92,9 +99,8 @@ enum SiteIndex {
             .map { "\(clean($0.host))\t\(clean($0.entryName))\n" }
             .filter { seen.insert($0).inserted }
             .joined()
-        try? Data(text.utf8).write(
-            to: url(format),
-            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
-        )
+        try? Data(text.utf8).write(to: url(format), options: [.atomic, .completeFileProtection])
+        // A replaced file starts out in device backups again.
+        StorePaths.applyBackupChoice(to: url(format))
     }
 }

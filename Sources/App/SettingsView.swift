@@ -211,6 +211,10 @@ struct SettingsView: View {
                     Text("Lock")
                 } footer: {
                     Text("PassPony normally stays unlocked for \(Int(UnlockGate.gracePeriod / 60)) minutes after you leave it, and AutoFill shares that time. With this on, it locks as soon as you leave, and AutoFill asks every time.")
+                    if !UnlockGate.verifiesOwner {
+                        Text("This device has no passcode, so PassPony has nothing to lock with, and passkeys are used without confirming it's you. Set a passcode in the Settings app to change that.")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 Section {
@@ -402,8 +406,27 @@ struct SettingsView: View {
                     Text("Other apps from the same developer.")
                 }
 
+            }
+            // What an action did, where it can be seen whatever the
+            // scroll position (#10: it used to be the last row of a long
+            // form). Goes away by itself, or when tapped.
+            .safeAreaInset(edge: .bottom) {
                 if let message {
-                    Section { Text(message).font(.footnote) }
+                    Text(message)
+                        .font(.footnote)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 8)
+                        .onTapGesture { self.message = nil }
+                        .task(id: message) {
+                            try? await Task.sleep(nanoseconds: 6_000_000_000)
+                            if !Task.isCancelled { self.message = nil }
+                        }
+                        .accessibilityAddTraits(.isStaticText)
                 }
             }
             // Re-key the form in place on language change: the sheet stays

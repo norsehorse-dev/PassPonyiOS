@@ -35,6 +35,14 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("passpony.onboardingCompleted") private var onboardingCompleted = false
     @State private var locked = true
+    /// One prompt at a time: the launch task and the first "active" both
+    /// ask, and two prompts cancel each other (#10).
+    @State private var unlocking = false
+    /// Only a return from the background asks by itself. The system's
+    /// prompt takes the app out of "active" and puts it back when it
+    /// closes, so asking on every "active" brought a cancelled prompt
+    /// straight back, with no way to reach the Unlock button (#10).
+    @State private var cameFromBackground = false
     /// Regular on an iPad window, and on the inner display of an iPhone
     /// Duo, which is regular in both directions whichever way it is held.
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -93,6 +101,9 @@ struct RootView: View {
         // pager).
         .environment(\.locale, model.language.isEmpty ? .autoupdatingCurrent : Locale(identifier: model.language))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
+        // 3.0 (#10): the lock is a window above everything, sheets included.
+        .onChange(of: locked, initial: true) { _, isLocked in syncCurtain(isLocked) }
+        .onChange(of: onboardingCompleted) { _, _ in syncCurtain(locked) }
         .task {
             model.openStore()
             model.importInbox()
@@ -102,6 +113,7 @@ struct RootView: View {
             guard onboardingCompleted else { return }
             switch phase {
             case .background:
+                cameFromBackground = true
                 // Restart the grace window from now while unlocked; a
                 // locked app stays locked.
                 if UnlockGate.locksOnLeave {
@@ -113,16 +125,26 @@ struct RootView: View {
                     if !UnlockGate.isOpen { locked = true }
                 }
             case .active:
-                model.importInbox()
-                // 3.0: whatever syncs a folder store may have changed it.
-                Task { await model.reloadFolderStore() }
-                // 3.0: the AutoFill extension may have saved a passkey
-                // into the store while the app was away (#10).
-                model.refreshAfterReturn()
-                    if locked, !UnlockGate.isOpen {
-                    Task { await unlock() }
-                } else if UnlockGate.isOpen {
-                    locked = false
+                // Back from the background after the grace window ran out:
+                // lock. Leaving stamped the window's start, so "not open"
+                // here means away for longer than that. Checked only on a
+                // return, because during a long session the stamp ages
+                // while the app is legitimately unlocked.
+                if cameFromBackground, !locked, !UnlockGate.isOpen { locked = true }
+                if locked, !UnlockGate.isOpen {
+                    // A window that appeared since gets its curtain too.
+                    syncCurtain(true)
+                    if cameFromBackground {
+                        cameFromBackground = false
+                        Task { await unlock() }
+                    }
+                } else {
+                    cameFromBackground = false
+                    if UnlockGate.isOpen { locked = false }
+                    // Only when unlocked: reading the store again can ask
+                    // to add a key or show what was imported, and none of
+                    // that belongs behind a lock nobody has opened (#10).
+                    afterReturn()
                 }
             default:
                 break
@@ -166,15 +188,47 @@ struct RootView: View {
         }
     }
 
-    private func unlock() async {
+    fileprivate func unlock() async {
         if UnlockGate.isOpen {
             locked = false
             return
         }
+        guard !unlocking else { return }
+        unlocking = true
+        defer { unlocking = false }
         locked = !(await UnlockGate.authenticate())
+        if !locked { afterReturn() }
         // 3.0: with a device key the passkey index is only rebuilt once
         // the owner has authenticated, so do it now.
         if !locked, EnclaveAgeIdentity.anyExists { model.rebuildPasskeyIndex() }
+    }
+}
+
+extension RootView {
+    /// What coming back to the app catches up on, once it is unlocked.
+    fileprivate func afterReturn() {
+        model.importInbox()
+        // 3.0: whatever syncs a folder store may have changed it.
+        Task { await model.reloadFolderStore() }
+        // 3.0: the AutoFill extension may have saved a passkey into the
+        // store while the app was away (#10).
+        model.refreshAfterReturn()
+    }
+
+    /// The lock window follows `locked`. During the first-run tour there
+    /// is nothing to lock yet.
+    fileprivate func syncCurtain(_ isLocked: Bool) {
+        if isLocked, onboardingCompleted {
+            LockCurtain.raise(
+                LockedView { Task { await unlock() } }
+                    .environment(
+                        \.locale,
+                        model.language.isEmpty ? .autoupdatingCurrent : Locale(identifier: model.language)
+                    )
+            )
+        } else {
+            LockCurtain.lower()
+        }
     }
 }
 

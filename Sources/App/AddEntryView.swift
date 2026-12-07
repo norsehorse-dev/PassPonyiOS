@@ -29,6 +29,8 @@ struct AddEntryView: View {
     @State private var websites = [WebsiteRow(text: "")]
     @State private var kind: Kind = .login
     @State private var secrets = [SecretRow()]
+    /// 3.0 (#7): a login's own extra fields, hidden like the password.
+    @State private var extraFields = [SecretRow()]
     /// 3.0: free text, saved as the plain lines under the fields.
     @State private var notes = ""
     /// The one-time code chosen in the setup sheet, held here until Save.
@@ -104,13 +106,33 @@ struct AddEntryView: View {
                         .accessibilityIdentifier("generatorSettingsButton")
                     }
                 }
-                Section("Fields (optional)") {
+                Section("Username (optional)") {
                     TextField("username", text: $username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
                 Section("Websites (optional)") {
                     WebsiteRowsEditor(rows: $websites)
+                }
+                Section {
+                    ForEach($extraFields) { $row in
+                        VStack(alignment: .leading) {
+                            TextField("Label (e.g. recovery code)", text: $row.label)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            RevealableField(title: L("Value"), text: $row.value)
+                        }
+                    }
+                    Button {
+                        extraFields.append(SecretRow())
+                    } label: {
+                        Label("Add another field", systemImage: "plus")
+                    }
+                    .buttonStyle(.borderless)
+                } header: {
+                    Text("More fields (optional)")
+                } footer: {
+                    Text("Each one is hidden like the password. For a recovery code, a PIN or a security answer.")
                 }
                 }
                 Section {
@@ -192,15 +214,20 @@ struct AddEntryView: View {
 
     /// Label and value as they go on one line: no line breaks, and no
     /// colon in the label, which is where a field's name ends.
-    private var secretLines: [(label: String, value: String)] {
-        secrets.compactMap { row in
+    private var secretLines: [(label: String, value: String)] { lines(secrets, unnamed: "secret") }
+
+    /// A login's extra fields, the same way.
+    private var extraLines: [(label: String, value: String)] { lines(extraFields, unnamed: "field") }
+
+    private func lines(_ rows: [SecretRow], unnamed: String) -> [(label: String, value: String)] {
+        rows.compactMap { row in
             let value = row.value.split(whereSeparator: \.isNewline).joined(separator: " ")
                 .trimmingCharacters(in: .whitespaces)
             guard !value.isEmpty else { return nil }
             let label = row.label.replacingOccurrences(of: ":", with: " ")
                 .split(whereSeparator: \.isNewline).joined(separator: " ")
                 .trimmingCharacters(in: .whitespaces)
-            return (label.isEmpty ? "secret" : label, value)
+            return (label.isEmpty ? unnamed : label, value)
         }
     }
 
@@ -241,6 +268,7 @@ struct AddEntryView: View {
             content = (otpOnly ? otpauth ?? "" : password) + "\n"
             if !username.isEmpty { content += "username: \(username)\n" }
             for url in Websites.cleaned(websites) { content += "\(Websites.key): \(url)\n" }
+            for line in extraLines { content += "\(line.label): \(line.value)\n" }
             if !otpOnly, let otpauth { content += otpauth + "\n" }
         }
         var data = Data(content.utf8)
