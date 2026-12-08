@@ -205,6 +205,8 @@ struct StoreListView: View {
 struct FolderView: View {
     @EnvironmentObject var model: AppModel
     let path: String
+    /// 3.0 (#10): a new entry straight into the folder on screen.
+    @State private var showingAdd = false
 
     var body: some View {
         List {
@@ -212,6 +214,19 @@ struct FolderView: View {
         }
         .navigationTitle(path.components(separatedBy: "/").last ?? path)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingAdd = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("New entry in this folder")
+            }
+        }
+        .sheet(isPresented: $showingAdd) {
+            AddEntryView(folder: path)
+        }
     }
 }
 

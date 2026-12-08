@@ -256,7 +256,7 @@ struct EntryDetailView: View {
                 Text(
                     revealed
                         ? (String(data: password, encoding: .utf8) ?? "•binary•")
-                        : String(repeating: "•", count: max(8, password.count))
+                        : FieldVisibility.fixedMask
                 )
                 .font(.system(.body, design: .monospaced))
                 .textSelection(.enabled)

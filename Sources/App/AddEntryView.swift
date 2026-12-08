@@ -23,14 +23,14 @@ struct AddEntryView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
-    @State private var name = ""
+    @State private var name: String
     @State private var password = ""
     @State private var username = ""
     @State private var websites = [WebsiteRow(text: "")]
     @State private var kind: Kind = .login
     @State private var secrets = [SecretRow()]
     /// 3.0 (#7): a login's own extra fields, hidden like the password.
-    @State private var extraFields = [SecretRow()]
+    @State private var extraFields: [SecretRow] = []
     /// 3.0: free text, saved as the plain lines under the fields.
     @State private var notes = ""
     /// The one-time code chosen in the setup sheet, held here until Save.
@@ -42,6 +42,15 @@ struct AddEntryView: View {
     /// 3.0: the name is taken; ask before replacing that entry.
     @State private var confirmReplace: Data?
 
+    /// 3.0 (#10): `folder` starts the name inside the folder being
+    /// browsed, so only the entry's own name is left to type.
+    init(folder: String = "") {
+        _name = State(initialValue: folder.isEmpty ? "" : folder + "/")
+    }
+
+    /// The name as it is saved: see `EntryName.clean`.
+    private var entryName: String { EntryName.clean(name) }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -52,10 +61,16 @@ struct AddEntryView: View {
                             .font(.footnote)
                     }
                 }
-                Section("Entry") {
+                Section {
                     TextField("Name (e.g. web/github)", text: $name)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                } header: {
+                    Text("Entry")
+                } footer: {
+                    // 3.0 (#10): the plus inside a folder starts the name
+                    // with that folder; say what the slash means.
+                    Text("Whatever comes before a slash is the folder the entry goes in.")
                 }
                 Section {
                     Picker("Kind", selection: $kind) {
@@ -89,9 +104,15 @@ struct AddEntryView: View {
                     }
                 }
                 if kind == .login {
+                // 3.0 (#10): the same order as the Edit screen.
+                Section("Username (optional)") {
+                    TextField("username", text: $username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
                 Section("Password") {
                     HStack {
-                        SecureField("Password", text: $password)
+                        RevealableField(title: L("Password"), text: $password)
                         Button("Generate") {
                             password = PasswordGenerator.generate()
                         }
@@ -106,46 +127,9 @@ struct AddEntryView: View {
                         .accessibilityIdentifier("generatorSettingsButton")
                     }
                 }
-                Section("Username (optional)") {
-                    TextField("username", text: $username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
                 Section("Websites (optional)") {
                     WebsiteRowsEditor(rows: $websites)
                 }
-                Section {
-                    ForEach($extraFields) { $row in
-                        VStack(alignment: .leading) {
-                            TextField("Label (e.g. recovery code)", text: $row.label)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                            RevealableField(title: L("Value"), text: $row.value)
-                        }
-                    }
-                    Button {
-                        extraFields.append(SecretRow())
-                    } label: {
-                        Label("Add another field", systemImage: "plus")
-                    }
-                    .buttonStyle(.borderless)
-                } header: {
-                    Text("More fields (optional)")
-                } footer: {
-                    Text("Each one is hidden like the password. For a recovery code, a PIN or a security answer.")
-                }
-                }
-                Section {
-                    TextEditor(text: $notes)
-                        .frame(minHeight: 90)
-                } header: {
-                    Text("Notes (optional)")
-                } footer: {
-                    if notes.split(separator: "\n").contains(where: { $0.contains(":") }) {
-                        Text("A line with a colon in it is saved as a field, not as a note.")
-                    }
-                }
-                if kind == .login {
                 Section("One-time code (optional)") {
                     if let otpauth {
                         if let summary = otpSummaryLine(uri: otpauth) {
@@ -162,6 +146,34 @@ struct AddEntryView: View {
                             .buttonStyle(.borderless)
                     }
                 }
+                Section {
+                    ForEach($extraFields) { $row in
+                        FieldRowEditor(label: $row.label, value: $row.value) {
+                            let id = row.id
+                            extraFields.removeAll { $0.id == id }
+                        }
+                    }
+                    Button {
+                        extraFields.append(SecretRow())
+                    } label: {
+                        Label("Add another field", systemImage: "plus")
+                    }
+                    .buttonStyle(.borderless)
+                } header: {
+                    Text("More fields (optional)")
+                } footer: {
+                    Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                }
+                }
+                Section {
+                    TextEditor(text: $notes)
+                        .frame(minHeight: 90)
+                } header: {
+                    Text("Notes (optional)")
+                } footer: {
+                    if notes.split(separator: "\n").contains(where: { $0.contains(":") }) {
+                        Text("A line with a colon in it is saved as a field, not as a note.")
+                    }
                 }
             }
             .navigationTitle("New entry")
@@ -185,7 +197,7 @@ struct AddEntryView: View {
                 presenting: confirmReplace
             ) { content in
                 Button("Replace", role: .destructive) {
-                    if model.saveEntry(name: name, content: content, isNew: true) {
+                    if model.saveEntry(name: entryName, content: content, isNew: true) {
                         dismiss()
                     } else {
                         saveError = model.lastError
@@ -193,7 +205,7 @@ struct AddEntryView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
-                Text("An entry named \(name) already exists. Replacing it saves this one in its place.")
+                Text("An entry named \(entryName) already exists. Replacing it saves this one in its place.")
             }
             .sheet(isPresented: $showingOtpSetup) {
                 TOTPSetupSheet { uri in
@@ -232,7 +244,7 @@ struct AddEntryView: View {
     }
 
     private var canSave: Bool {
-        guard !name.isEmpty else { return false }
+        guard !entryName.isEmpty, !EntryName.endsInFolder(name) else { return false }
         switch kind {
         case .login: return !password.isEmpty || otpauth != nil
         case .secret: return !secretLines.isEmpty || hasNotes
@@ -275,7 +287,7 @@ struct AddEntryView: View {
         if !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             data = entrySetNotes(content: data, notes: notes)
         }
-        switch model.addEntry(name: name, content: data) {
+        switch model.addEntry(name: entryName, content: data) {
         case .saved: dismiss()
         case .exists: confirmReplace = data
         case .failed: saveError = model.lastError

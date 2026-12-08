@@ -38,14 +38,19 @@ struct MoveEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Move") {
-                        if model.moveEntry(from: currentName, to: newName) {
+                        // 3.0 (#10): a pasted address is not a folder path.
+                        if model.moveEntry(from: currentName, to: EntryName.clean(newName)) {
                             dismiss()
                             onMoved()
                         } else {
                             error = model.lastError
                         }
                     }
-                    .disabled(newName.isEmpty || newName == currentName)
+                    .disabled(
+                        EntryName.clean(newName).isEmpty
+                            || EntryName.clean(newName) == currentName
+                            || EntryName.endsInFolder(newName)
+                    )
                 }
             }
         }
@@ -71,20 +76,33 @@ enum OtpauthEdit: Equatable {
 /// and trailing-newline style all survive untouched (the P1 round-trip
 /// guarantee, now user-facing).
 ///
-/// Removing a field is deliberately absent: the codec has no
-/// delete-with-fidelity primitive for fields, only for the `otpauth://`
-/// line. The URI the setup sheet produces is held here, in view state,
-/// until Save; it never reaches navigation or persisted state.
+/// 3.0 (#10): the screen is laid out like New entry (username, password,
+/// websites, one-time code, fields, notes), a field can be taken out
+/// (every line with that name goes, through the core's set-field-values
+/// with no values) and its label changed (`EntryText.renameField`, which
+/// rewrites the name where it stands). The URI the setup sheet produces
+/// is held here, in view state, until Save; it never reaches navigation
+/// or persisted state.
 struct EditEntryView: View {
-    private struct NewField: Identifiable {
+    /// One row of the Fields section: a field the entry had when it was
+    /// opened (`originalKey`), or one being added.
+    private struct FieldRow: Identifiable {
         let id = UUID()
-        var key = ""
-        var value = ""
-        var cleanKey: String {
-            key.replacingOccurrences(of: ":", with: " ").trimmingCharacters(in: .whitespaces)
+        let originalKey: String?
+        var label: String
+        var value: String
+        var cleanLabel: String {
+            label.replacingOccurrences(of: ":", with: " ")
+                .split(whereSeparator: \.isNewline).joined(separator: " ")
+                .trimmingCharacters(in: .whitespaces)
         }
-        var isReady: Bool { !cleanKey.isEmpty && !value.isEmpty }
+        /// A new row counts once it has both a label and a value.
+        var isReady: Bool { !cleanLabel.isEmpty && !value.isEmpty }
+        var isBlank: Bool { cleanLabel.isEmpty && value.isEmpty }
     }
+
+    /// The field shown as the username, when the entry has one.
+    private static let usernameKeys = ["username", "login", "user"]
 
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -98,9 +116,11 @@ struct EditEntryView: View {
     var onDeleted: () -> Void
 
     @State private var password: String
-    @State private var values: [String: String]
-    /// 3.0 (#7): any number of new fields in one go.
-    @State private var newFields = [NewField()]
+    @State private var username: String
+    /// The entry's other fields, then any being added (#7).
+    @State private var rows: [FieldRow]
+    /// Fields taken out with the minus button; gone on Save.
+    @State private var removedKeys: [String] = []
     /// 3.0: the entry's websites, one `url:` line each.
     @State private var websites: [WebsiteRow]
     /// 3.0: the plain lines under the fields.
@@ -113,6 +133,9 @@ struct EditEntryView: View {
     @State private var saveError: String?
 
     private let fieldKeys: [String]
+    /// Which of the entry's fields is its username; nil when it has none.
+    private let usernameKey: String?
+    private let originalUsername: String
     private let originalValues: [String: String]
     private let originalPassword: String
     private let originalNotes: String
@@ -146,9 +169,17 @@ struct EditEntryView: View {
         // Passkey lines are shown and deleted on the detail screen, never
         // edited as text: one changed byte would break the passkey.
         // 3.0: websites have their own section, since there can be several.
-        self.fieldKeys = fields.map(\.key).filter {
+        let keys = fields.map(\.key).filter {
             $0 != "passkey" && $0 != Websites.key && seen.insert($0).inserted
         }
+        let userKey = keys.first { Self.usernameKeys.contains($0.lowercased()) }
+        self.usernameKey = userKey
+        self.originalUsername = userKey.flatMap { pairs[$0] } ?? ""
+        _username = State(initialValue: userKey.flatMap { pairs[$0] } ?? "")
+        self.fieldKeys = keys.filter { $0 != userKey }
+        _rows = State(initialValue: keys.filter { $0 != userKey }.map {
+            FieldRow(originalKey: $0, label: $0, value: pairs[$0] ?? "")
+        })
         let urls = fields.filter { $0.key == Websites.key }
             .map { $0.value.trimmingCharacters(in: .whitespacesAndNewlines) }
         self.originalWebsites = urls
@@ -164,7 +195,6 @@ struct EditEntryView: View {
         self.originalNotes = notes
         _notes = State(initialValue: notes)
         _password = State(initialValue: pw)
-        _values = State(initialValue: pairs)
         _showingOtpSetup = State(initialValue: openOtpSetup)
     }
 
@@ -178,6 +208,11 @@ struct EditEntryView: View {
                             .font(.footnote)
                     }
                 }
+                Section("Username (optional)") {
+                    TextField("username", text: $username)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
                 if otpOnly {
                     // Line 1 is the URI, so there is no password to edit;
                     // the code section below owns that line.
@@ -189,7 +224,7 @@ struct EditEntryView: View {
                 } else {
                     Section("Password") {
                         HStack {
-                            SecureField("Password", text: $password)
+                            RevealableField(title: L("Password"), text: $password)
                             Button("Generate") {
                                 password = PasswordGenerator.generate()
                             }
@@ -204,31 +239,6 @@ struct EditEntryView: View {
                         }
                     }
                 }
-                if !fieldKeys.isEmpty {
-                    Section("Fields") {
-                        ForEach(fieldKeys, id: \.self) { key in
-                            let value = Binding(
-                                get: { values[key] ?? "" },
-                                set: { values[key] = $0 }
-                            )
-                            // The name stays in view: as a placeholder
-                            // it vanished as soon as there was a value (#7).
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: key)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                if FieldVisibility.isPlain(key) {
-                                    TextField(key, text: value)
-                                        .textInputAutocapitalization(.never)
-                                        .autocorrectionDisabled()
-                                } else {
-                                    // 3.0: hidden like the password until asked for.
-                                    RevealableField(title: key, text: value)
-                                }
-                            }
-                        }
-                    }
-                }
                 Section {
                     WebsiteRowsEditor(rows: $websites)
                 } header: {
@@ -236,26 +246,28 @@ struct EditEntryView: View {
                 }
                 otpauthSection
                 Section {
-                    ForEach($newFields) { $field in
-                        VStack(alignment: .leading) {
-                            TextField("key", text: $field.key)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                            TextField("value", text: $field.value)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
+                    ForEach($rows) { $row in
+                        FieldRowEditor(label: $row.label, value: $row.value) {
+                            if let key = row.originalKey { removedKeys.append(key) }
+                            let id = row.id
+                            rows.removeAll { $0.id == id }
                         }
                     }
                     Button {
-                        newFields.append(NewField())
+                        rows.append(FieldRow(originalKey: nil, label: "", value: ""))
                     } label: {
                         Label("Add another field", systemImage: "plus")
                     }
                     .buttonStyle(.borderless)
                 } header: {
-                    Text("Add field")
+                    Text("Fields")
                 } footer: {
-                    Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                    if labelProblem {
+                        Text("Each field needs its own label.")
+                            .foregroundStyle(.red)
+                    } else {
+                        Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                    }
                 }
                 Section {
                     TextEditor(text: $notes)
@@ -276,7 +288,7 @@ struct EditEntryView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
-                        .disabled(!hasChanges)
+                        .disabled(!hasChanges || labelProblem)
                 }
             }
             .sheet(isPresented: $showingOtpSetup) {
@@ -384,30 +396,72 @@ struct EditEntryView: View {
         }
     }
 
+    /// The rows that will be written: the entry's own, and new ones that
+    /// are filled in.
+    private var liveRows: [FieldRow] {
+        rows.filter { $0.originalKey != nil || $0.isReady }
+    }
+
+    /// A label is missing, used twice, or is a name another part of this
+    /// screen owns. Save waits until that is sorted out.
+    private var labelProblem: Bool {
+        let reserved = Set(["passkey", Websites.key] + Self.usernameKeys)
+        var seen = Set<String>()
+        for row in liveRows {
+            let label = row.cleanLabel
+            if label.isEmpty { return true }
+            // A field that keeps the name it came with is never the problem.
+            if row.originalKey != label, reserved.contains(label.lowercased()) { return true }
+            if !seen.insert(label).inserted { return true }
+        }
+        // A new row with a value and no label, or the other way round.
+        return rows.contains { $0.originalKey == nil && !$0.isBlank && !$0.isReady }
+    }
+
     private var hasChanges: Bool {
         password != originalPassword
-            || fieldKeys.contains { values[$0] != originalValues[$0] }
-            || newFields.contains(where: \.isReady)
+            || username != originalUsername
+            || !removedKeys.isEmpty
+            || rows.contains { row in
+                guard let key = row.originalKey else { return row.isReady }
+                return row.value != originalValues[key] || row.cleanLabel != key
+            }
             || notes != originalNotes
             || Websites.cleaned(websites) != originalWebsites
             || otpauthChanged
     }
 
-    /// Password first (if changed), then each changed existing field in
-    /// the entry's own order, then a new field, then the one-time code
-    /// last: the same sequence as Android's `EntryEditState.editSteps()`.
-    /// Each step rewrites only its own slice of the bytes, so the order
-    /// matters only for parity.
+    /// Password first (if changed), then the username, fields taken out,
+    /// each changed field in the entry's own order (value, then label),
+    /// new fields, websites, notes, and the one-time code last. Each step
+    /// rewrites only its own slice of the bytes.
     private func save() {
         var content = original
         if password != originalPassword {
             content = entrySetPassword(content: content, password: Data(password.utf8))
         }
-        for key in fieldKeys where values[key] != originalValues[key] {
-            content = entrySetField(content: content, key: key, value: values[key] ?? "")
+        if username != originalUsername {
+            let key = usernameKey ?? "username"
+            if username.isEmpty {
+                content = entrySetFieldValues(content: content, key: key, values: [])
+            } else {
+                content = entrySetField(content: content, key: key, value: username)
+            }
         }
-        for field in newFields where field.isReady {
-            content = entrySetField(content: content, key: field.cleanKey, value: field.value)
+        for key in removedKeys {
+            content = entrySetFieldValues(content: content, key: key, values: [])
+        }
+        for row in rows {
+            guard let key = row.originalKey else { continue }
+            if row.value != originalValues[key] {
+                content = entrySetField(content: content, key: key, value: row.value)
+            }
+            if row.cleanLabel != key {
+                content = EntryText.renameField(content: content, from: key, to: row.cleanLabel)
+            }
+        }
+        for row in rows where row.originalKey == nil && row.isReady {
+            content = entrySetField(content: content, key: row.cleanLabel, value: row.value)
         }
         let urls = Websites.cleaned(websites)
         if urls != originalWebsites {
