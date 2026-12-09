@@ -1,1 +1,1 @@
-Gestor de contraseñas de código abierto para almacenes pass y passage. Nuevo en 2.1: claves RSA para almacenes pass, diseño más limpio y mensajes de error más claros.
+Gestor de contraseñas de código abierto para almacenes pass y passage. Nuevo en 3.0: claves poscuánticas, carpetas sin git, compartir entradas y llaves solo locales.

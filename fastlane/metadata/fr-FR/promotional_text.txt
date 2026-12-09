@@ -1,1 +1,1 @@
-Gestionnaire de mots de passe open source pour coffres pass et passage. Nouveau en 2.1 : clés RSA pour coffres pass, design épuré, messages d'erreur plus clairs.
+Gestionnaire de mots de passe open source pour coffres pass et passage. Nouveau en 3.0 : clés post-quantiques, dossiers sans git, partage d'entrée, clés d'accès locales.

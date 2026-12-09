@@ -1,1 +1,1 @@
-Open-Source-Passwortmanager für pass- und passage-Speicher. Neu in 2.1: RSA-Schlüssel für pass-Speicher, ein aufgeräumteres Design und klarere Meldungen bei Fehlern.
+Open-Source-Passwortmanager für pass- und passage-Speicher. Neu in 3.0: Post-Quanten-Schlüssel, Ordner-Speicher ohne Git, Einträge teilen, Passkeys nur auf dem Gerät.

@@ -1,1 +1,1 @@
-Gestor de senhas de código aberto para cofres pass e passage. Novo na 2.1: chaves RSA para cofres pass, visual mais limpo e mensagens mais claras quando algo falha.
+Gestor de senhas de código aberto para cofres pass e passage. Novo na 3.0: chaves pós-quânticas, cofres em pasta sem git, compartilhar entradas e chaves só no aparelho.
