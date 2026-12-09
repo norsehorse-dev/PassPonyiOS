@@ -8,7 +8,9 @@ import Foundation
 enum AgeHeader {
     private static let magic = "age-encryption.org/v1"
     private static let maxHeader = 64 * 1024
-    private static let pqStanzas: Set<String> = ["mlkem768x25519", "mlkem768p256tag"]
+    // `mlkem768p256tagv2` is what age 1.4 writes for age1tagpq1 recipients;
+    // `mlkem768p256tag` is the same recipient from age 1.3.
+    private static let pqStanzas: Set<String> = ["mlkem768x25519", "mlkem768p256tag", "mlkem768p256tagv2"]
 
     /// The stanza types in file order; empty when this is not a binary age file.
     static func stanzaTypes(_ data: Data) -> [String] {
