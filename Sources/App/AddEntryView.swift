@@ -127,8 +127,12 @@ struct AddEntryView: View {
                         .accessibilityIdentifier("generatorSettingsButton")
                     }
                 }
-                Section("Websites (optional)") {
+                Section {
                     WebsiteRowsEditor(rows: $websites)
+                } header: {
+                    Text("Websites (optional)")
+                } footer: {
+                    Text("Swipe a row left to remove it.")
                 }
                 Section("One-time code (optional)") {
                     if let otpauth {
@@ -148,11 +152,9 @@ struct AddEntryView: View {
                 }
                 Section {
                     ForEach($extraFields) { $row in
-                        FieldRowEditor(label: $row.label, value: $row.value) {
-                            let id = row.id
-                            extraFields.removeAll { $0.id == id }
-                        }
+                        FieldRowEditor(label: $row.label, value: $row.value)
                     }
+                    .onDelete { extraFields.remove(atOffsets: $0) }
                     Button {
                         extraFields.append(SecretRow())
                     } label: {
@@ -162,7 +164,10 @@ struct AddEntryView: View {
                 } header: {
                     Text("More fields (optional)")
                 } footer: {
-                    Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                        Text("Swipe a row left to remove it.")
+                    }
                 }
                 }
                 Section {

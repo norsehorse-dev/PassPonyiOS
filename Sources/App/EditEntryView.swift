@@ -114,6 +114,11 @@ struct EditEntryView: View {
     /// entry's first line, so this sheet offers to delete the entry
     /// instead, and the caller pops its now-stale detail view.
     var onDeleted: () -> Void
+    /// 3.0 (#10): shown in place of the entry's own screen, the way the
+    /// system's Passwords app edits, and not as a sheet over it. The
+    /// caller decides what "closed" means, through `onCancel`.
+    var embedded = false
+    var onCancel: () -> Void = {}
 
     @State private var password: String
     @State private var username: String
@@ -152,13 +157,17 @@ struct EditEntryView: View {
         name: String,
         original: Data,
         openOtpSetup: Bool = false,
+        embedded: Bool = false,
         onSave: @escaping () -> Void,
-        onDeleted: @escaping () -> Void = {}
+        onDeleted: @escaping () -> Void = {},
+        onCancel: @escaping () -> Void = {}
     ) {
         self.name = name
         self.original = original
         self.onSave = onSave
         self.onDeleted = onDeleted
+        self.embedded = embedded
+        self.onCancel = onCancel
         let fields = entryFields(content: original)
         // First occurrence wins, matching the codec's set-field semantics.
         let pairs = Dictionary(
@@ -199,7 +208,21 @@ struct EditEntryView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        if embedded {
+            form.navigationBarBackButtonHidden(true)
+        } else {
+            NavigationStack { form }
+        }
+    }
+
+    /// Leave the editor: a sheet is dismissed, an embedded one tells the
+    /// screen it sits in.
+    private func close() {
+        if embedded { onCancel() } else { dismiss() }
+    }
+
+    private var form: some View {
+        Group {
             Form {
                 if let saveError {
                     Section {
@@ -208,7 +231,8 @@ struct EditEntryView: View {
                             .font(.footnote)
                     }
                 }
-                Section("Username (optional)") {
+                // No "(optional)" here: nothing else on this screen says it.
+                Section("Username") {
                     TextField("username", text: $username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -243,15 +267,19 @@ struct EditEntryView: View {
                     WebsiteRowsEditor(rows: $websites)
                 } header: {
                     Text("Websites")
+                } footer: {
+                    Text("Swipe a row left to remove it.")
                 }
                 otpauthSection
                 Section {
                     ForEach($rows) { $row in
-                        FieldRowEditor(label: $row.label, value: $row.value) {
-                            if let key = row.originalKey { removedKeys.append(key) }
-                            let id = row.id
-                            rows.removeAll { $0.id == id }
+                        FieldRowEditor(label: $row.label, value: $row.value)
+                    }
+                    .onDelete { offsets in
+                        for index in offsets {
+                            if let key = rows[index].originalKey { removedKeys.append(key) }
                         }
+                        rows.remove(atOffsets: offsets)
                     }
                     Button {
                         rows.append(FieldRow(originalKey: nil, label: "", value: ""))
@@ -262,11 +290,14 @@ struct EditEntryView: View {
                 } header: {
                     Text("Fields")
                 } footer: {
-                    if labelProblem {
-                        Text("Each field needs its own label.")
-                            .foregroundStyle(.red)
-                    } else {
-                        Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if labelProblem {
+                            Text("Each field needs its own label.")
+                                .foregroundStyle(.red)
+                        } else {
+                            Text("A new field is hidden like the password, unless it is named username, login, user, email or url.")
+                        }
+                        Text("Swipe a row left to remove it.")
                     }
                 }
                 Section {
@@ -284,7 +315,7 @@ struct EditEntryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("Cancel") { close() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
@@ -308,7 +339,7 @@ struct EditEntryView: View {
             ) {
                 Button("Delete", role: .destructive) {
                     model.deleteEntry(name)
-                    dismiss()
+                    if !embedded { dismiss() }
                     onDeleted()
                 }
             } message: {
@@ -485,6 +516,6 @@ struct EditEntryView: View {
             return
         }
         onSave()
-        dismiss()
+        close()
     }
 }

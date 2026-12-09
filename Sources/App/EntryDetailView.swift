@@ -10,8 +10,10 @@ struct EntryDetailView: View {
     /// 3.0: which hidden fields are showing, by position in the entry.
     @State private var revealedFields: Set<Int> = []
     @State private var error: String?
-    @State private var showingEdit = false
-    /// Whether the edit sheet opens straight into the one-time code setup
+    /// 3.0 (#10): editing happens on this screen, in place of the entry,
+    /// the way the system's Passwords app does it, and not in a sheet.
+    @State private var editing = false
+    /// Whether the editor opens straight into the one-time code setup
     /// (the "Set up one-time code" shortcut). A flag, never a secret.
     @State private var editOpensOtp = false
     @State private var showingMove = false
@@ -32,6 +34,105 @@ struct EntryDetailView: View {
     }
 
     var body: some View {
+        Group {
+            if editing, let content {
+                EditEntryView(
+                    name: name,
+                    original: content,
+                    openOtpSetup: editOpensOtp,
+                    embedded: true,
+                    onSave: {
+                        load()
+                        endEditing()
+                    },
+                    // The entry is gone; this screen is stale. Pop it.
+                    onDeleted: { dismiss() },
+                    onCancel: { endEditing() }
+                )
+            } else {
+                entryList
+            }
+        }
+        .navigationTitle(name.components(separatedBy: "/").last ?? name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !editing {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Edit") {
+                        editOpensOtp = false
+                        editing = true
+                    }
+                    .disabled(content == nil)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if let content, !hasTotp(content) {
+                            Button {
+                                editOpensOtp = true
+                                editing = true
+                            } label: {
+                                Label("Set up one-time code", systemImage: "timer")
+                            }
+                        }
+                        Button {
+                            showingMove = true
+                        } label: {
+                            Label("Move / rename", systemImage: "folder")
+                        }
+                        // 3.0: to one person, by a key their phone shows.
+                        Button {
+                            showingShare = true
+                        } label: {
+                            Label("Share…", systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(content == nil)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showingShare) {
+            if let content {
+                ShareEntryView(name: name, content: content)
+            }
+        }
+        .sheet(isPresented: $showingMove) {
+            MoveEntryView(currentName: name) {
+                // Name changed; this detail view is stale. Pop it.
+                dismiss()
+            }
+        }
+        .alert(
+            "Delete this passkey?",
+            isPresented: Binding(
+                get: { deletingPasskey != nil },
+                set: { if !$0 { deletingPasskey = nil } }
+            ),
+            presenting: deletingPasskey
+        ) { passkey in
+            Button("Delete passkey", role: .destructive) { removePasskey(passkey) }
+            Button("Cancel", role: .cancel) {}
+        } message: { passkey in
+            Text("You won't be able to sign in to \(passkey.rpId) with it anymore. Remove it from your account on the site too.")
+        }
+        .task { load() }
+        .onDisappear {
+            content = nil // no lingering plaintext
+            deletingPasskey = nil
+            editing = false
+        }
+    }
+
+    private func endEditing() {
+        editing = false
+        editOpensOtp = false
+    }
+
+    /// The entry as it is read: the same order as the New entry and Edit
+    /// screens (username, password, websites, one-time code, fields,
+    /// notes), then its passkeys.
+    private var entryList: some View {
         List {
             if let conflict = model.conflictCopy(of: name) {
                 Section {
@@ -69,103 +170,28 @@ struct EntryDetailView: View {
                 }
             }
             if let content {
+                let fields = shownFields(content)
+                usernameSection(fields)
                 if entryIsOtpOnly(content: content) {
                     // Line 1 is the URI (`pass otp insert`): there is no
                     // password to show, and 1.0 showed the URI as one.
+                    websitesSection(fields)
                     otpSection(content, caption: "This entry is a one-time code only.")
-                    fieldsSection(content)
-                    passkeysSection(content)
                 } else {
                     passwordSection(content)
-                    fieldsSection(content)
+                    websitesSection(fields)
                     if hasTotp(content) {
                         otpSection(content, caption: nil)
                     }
-                    passkeysSection(content)
                 }
+                otherFieldsSection(fields)
+                notesSection(content)
+                passkeysSection(content)
             } else if let error {
                 Text(error).foregroundStyle(.red)
             } else {
                 ProgressView()
             }
-        }
-        .navigationTitle(name.components(separatedBy: "/").last ?? name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    Button {
-                        editOpensOtp = false
-                        showingEdit = true
-                    } label: {
-                        Label("Edit fields", systemImage: "pencil")
-                    }
-                    .disabled(content == nil)
-                    if let content, !hasTotp(content) {
-                        Button {
-                            editOpensOtp = true
-                            showingEdit = true
-                        } label: {
-                            Label("Set up one-time code", systemImage: "timer")
-                        }
-                    }
-                    Button {
-                        showingMove = true
-                    } label: {
-                        Label("Move / rename", systemImage: "folder")
-                    }
-                    // 3.0: to one person, by a key their phone shows.
-                    Button {
-                        showingShare = true
-                    } label: {
-                        Label("Share…", systemImage: "square.and.arrow.up")
-                    }
-                    .disabled(content == nil)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-            }
-        }
-        .sheet(isPresented: $showingEdit, onDismiss: { editOpensOtp = false }) {
-            if let content {
-                EditEntryView(
-                    name: name,
-                    original: content,
-                    openOtpSetup: editOpensOtp,
-                    onSave: { load() },
-                    // The entry is gone; this detail view is stale. Pop it.
-                    onDeleted: { dismiss() }
-                )
-            }
-        }
-        .sheet(isPresented: $showingShare) {
-            if let content {
-                ShareEntryView(name: name, content: content)
-            }
-        }
-        .sheet(isPresented: $showingMove) {
-            MoveEntryView(currentName: name) {
-                // Name changed; this detail view is stale. Pop it.
-                dismiss()
-            }
-        }
-        .alert(
-            "Delete this passkey?",
-            isPresented: Binding(
-                get: { deletingPasskey != nil },
-                set: { if !$0 { deletingPasskey = nil } }
-            ),
-            presenting: deletingPasskey
-        ) { passkey in
-            Button("Delete passkey", role: .destructive) { removePasskey(passkey) }
-            Button("Cancel", role: .cancel) {}
-        } message: { passkey in
-            Text("You won't be able to sign in to \(passkey.rpId) with it anymore. Remove it from your account on the site too.")
-        }
-        .task { load() }
-        .onDisappear {
-            content = nil // no lingering plaintext
-            deletingPasskey = nil
         }
     }
 
@@ -323,16 +349,78 @@ struct EntryDetailView: View {
         }
     }
 
+    /// One field of the entry with its position among all of them, which
+    /// is what `revealedFields` goes by: an entry can repeat a key.
+    private struct ShownField: Identifiable {
+        let id: Int
+        let key: String
+        let value: String
+    }
+
+    private static let usernameKeys = ["username", "login", "user"]
+
+    /// Every field but the passkey lines, whose value is a key and which
+    /// have their own section.
+    private func shownFields(_ content: Data) -> [ShownField] {
+        entryFields(content: content).enumerated()
+            .filter { $0.element.key != "passkey" }
+            .map { ShownField(id: $0.offset, key: $0.element.key, value: $0.element.value) }
+    }
+
+    /// The field the Edit screen treats as the username: the first one
+    /// named username, login or user.
+    private func usernameField(_ fields: [ShownField]) -> ShownField? {
+        fields.first { Self.usernameKeys.contains($0.key.lowercased()) }
+    }
+
+    private func copyButton(_ value: String) -> some View {
+        Button {
+            Clipboard.copyEphemeral(Data(value.utf8))
+        } label: {
+            Image(systemName: "doc.on.doc")
+        }
+        .buttonStyle(.borderless)
+    }
+
     @ViewBuilder
-    private func fieldsSection(_ content: Data) -> some View {
-        // Passkey lines have their own section; their value is a key.
-        let fields = entryFields(content: content).filter { $0.key != "passkey" }
-        if !fields.isEmpty {
+    private func usernameSection(_ fields: [ShownField]) -> some View {
+        if let username = usernameField(fields), !username.value.isEmpty {
+            Section("Username") {
+                HStack {
+                    Text(verbatim: username.value)
+                        .textSelection(.enabled)
+                    Spacer()
+                    copyButton(username.value)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func websitesSection(_ fields: [ShownField]) -> some View {
+        let sites = fields.filter { $0.key == Websites.key }
+        if !sites.isEmpty {
+            Section("Websites") {
+                ForEach(sites) { site in
+                    HStack {
+                        Text(verbatim: site.value)
+                            .textSelection(.enabled)
+                        Spacer()
+                        copyButton(site.value)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func otherFieldsSection(_ fields: [ShownField]) -> some View {
+        let username = usernameField(fields)?.id
+        let others = fields.filter { $0.id != username && $0.key != Websites.key }
+        if !others.isEmpty {
             Section("Fields") {
-                // By position, not key: an entry can repeat a key.
-                ForEach(Array(fields.enumerated()), id: \.offset) { pair in
-                    let index = pair.offset
-                    let field = pair.element
+                ForEach(others) { field in
+                    let index = field.id
                     let hidden = !FieldVisibility.isPlain(field.key)
                     let showing = !hidden || revealedFields.contains(index)
                     HStack {
@@ -358,17 +446,16 @@ struct EntryDetailView: View {
                             .buttonStyle(.borderless)
                             .accessibilityLabel(showing ? Text("Hide value") : Text("Show value"))
                         }
-                        Button {
-                            Clipboard.copyEphemeral(Data(field.value.utf8))
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                        }
-                        .buttonStyle(.borderless)
+                        copyButton(field.value)
                     }
                 }
             }
         }
-        // 3.0: the plain lines under the fields, which nothing showed before.
+    }
+
+    /// 3.0: the plain lines under the fields, which nothing showed before.
+    @ViewBuilder
+    private func notesSection(_ content: Data) -> some View {
         let notes = entryNotes(content: content)
         if !notes.isEmpty {
             Section("Notes") {

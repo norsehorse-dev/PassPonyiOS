@@ -34,20 +34,13 @@ struct WebsiteRowsEditor: View {
 
     var body: some View {
         ForEach(rows) { row in
-            HStack {
-                TextField("url", text: text(row.id))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                Button(role: .destructive) {
-                    rows.removeAll { $0.id == row.id }
-                } label: {
-                    Image(systemName: "minus.circle")
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("Remove website")
-            }
+            TextField("url", text: text(row.id))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
         }
+        // 3.0 (#10): a row is swiped away, as rows are everywhere on iOS.
+        .onDelete { rows.remove(atOffsets: $0) }
         Button {
             rows.append(WebsiteRow(text: ""))
         } label: {

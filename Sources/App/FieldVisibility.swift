@@ -73,14 +73,14 @@ struct RevealableField: View {
 }
 
 /// One `label: value` row on the New entry and Edit screens (3.0, #10):
-/// the same row on both, with a button that takes it out.
+/// the same row on both. A row is taken out by swiping it, which the
+/// screens do with `onDelete` on the rows.
 struct FieldRowEditor: View {
     @Binding var label: String
     @Binding var value: String
-    var onRemove: () -> Void
 
     var body: some View {
-        HStack(alignment: .top) {
+        Group {
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Label (e.g. recovery code)", text: $label)
                     .font(.caption)
@@ -94,11 +94,6 @@ struct FieldRowEditor: View {
                     RevealableField(title: L("Value"), text: $value)
                 }
             }
-            Button(role: .destructive, action: onRemove) {
-                Image(systemName: "minus.circle")
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Remove field")
         }
     }
 }

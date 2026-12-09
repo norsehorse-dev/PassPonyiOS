@@ -14,6 +14,8 @@ struct StoreListView: View {
     @State private var showingBackup = false
     @State private var showingReceive = false
     @State private var pickingFolder = false
+    /// 3.0 (#10): what a swiped row asked for.
+    @State private var rowAction: StoreRowAction?
 
     var body: some View {
         List {
@@ -49,7 +51,7 @@ struct StoreListView: View {
                 }
             }
             if model.searchText.isEmpty {
-                FolderLevelSections(prefix: "")
+                FolderLevelSections(prefix: "", action: $rowAction)
             } else {
                 searchResults
             }
@@ -57,6 +59,7 @@ struct StoreListView: View {
         // Re-key on language change so the visible rows re-resolve without
         // remounting the sheets attached further down this chain.
         .id(model.language)
+        .modifier(StoreRowActions(action: $rowAction))
         .navigationTitle("PassPony")
         .navigationDestination(for: BrowseTarget.self) { target in
             switch target {
@@ -207,11 +210,13 @@ struct FolderView: View {
     let path: String
     /// 3.0 (#10): a new entry straight into the folder on screen.
     @State private var showingAdd = false
+    @State private var rowAction: StoreRowAction?
 
     var body: some View {
         List {
-            FolderLevelSections(prefix: path + "/")
+            FolderLevelSections(prefix: path + "/", action: $rowAction)
         }
+        .modifier(StoreRowActions(action: $rowAction))
         .navigationTitle(path.components(separatedBy: "/").last ?? path)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -235,6 +240,8 @@ struct FolderView: View {
 struct FolderLevelSections: View {
     @EnvironmentObject var model: AppModel
     let prefix: String
+    /// 3.0 (#10): where a swiped row says what it wants; the list shows it.
+    @Binding var action: StoreRowAction?
 
     var body: some View {
         let level = computeLevel()
@@ -253,6 +260,21 @@ struct FolderLevelSections: View {
                                 .font(.footnote)
                         }
                     }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        // Asks first, so not a destructive-role button:
+                        // that one animates the row away before the answer.
+                        Button {
+                            action = .deleteFolder(prefix + folder)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .tint(.red)
+                        Button {
+                            action = .moveFolder(prefix + folder)
+                        } label: {
+                            Label("Move / rename", systemImage: "folder")
+                        }
+                    }
                 }
             }
         }
@@ -262,10 +284,17 @@ struct FolderLevelSections: View {
                     EntryLink(name: prefix + leaf) {
                         EntryRow(name: prefix + leaf, showFolder: false)
                     }
-                }
-                .onDelete { indexSet in
-                    for index in indexSet {
-                        model.deleteEntry(prefix + level.entries[index])
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            model.deleteEntry(prefix + leaf)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        Button {
+                            action = .moveEntry(prefix + leaf)
+                        } label: {
+                            Label("Move / rename", systemImage: "folder")
+                        }
                     }
                 }
             }
